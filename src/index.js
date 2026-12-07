@@ -24,13 +24,7 @@ if (!insecure) {
 const app = createApp({ dataDir, certPath: tls?.certPath, secure: !insecure });
 const { auth, fleet, scheduler, energy, audit, supervisor } = app;
 
-if (auth.count() === 0) {
-  const pw = crypto.randomBytes(9).toString('base64url');
-  auth.createUser({ username: 'admin', display: 'Administrateur', role: 'technicien', password: pw });
-  const f = path.join(dataDir, 'PREMIER-MOT-DE-PASSE.txt');
-  fs.writeFileSync(f, `Compte : admin\nMot de passe : ${pw}\n\nChangez-le, puis supprimez ce fichier.\n`, { mode: 0o600 });
-  log(`Premier démarrage : compte « admin » créé, mot de passe dans ${f}`);
-}
+if (auth.count() === 0) log('Premier démarrage : ouvrez l\'application et choisissez votre code à 6 chiffres — vous serez l\'administrateur.');
 
 const server = insecure ? http.createServer(app.handler) : https.createServer({ key: tls.key, cert: tls.cert, minVersion: 'TLSv1.2' }, app.handler);
 server.on('error', (e) => { console.error('[cadence] serveur', e.message); process.exit(1); });

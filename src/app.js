@@ -81,16 +81,26 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
   const route = (m, p, role, fn) => R.push([m, new RegExp(`^${p.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`), role, fn]);
 
   route('GET', '/api/health', null, () => ({ ok: true, time: Date.now(), uptime: Math.round(process.uptime()) }));
+  route('GET', '/api/keypad', null, () => auth.newKeypad());
   route('POST', '/api/login', null, (c) => {
     try {
-      const r = auth.login(c.body.username, c.body.password, c.ip);
+      const r = auth.login(c.body, c.ip);
       audit.write({ user: r.user.username, role: r.user.role, ip: c.ip, action: 'connexion' });
       c.setCookie = [r.token, r.ttl];
       return { user: r.user };
     } catch (e) {
-      audit.write({ user: String(c.body.username || '?').slice(0, 40), ip: c.ip, action: 'connexion refusée', ok: false });
+      audit.write({ user: '?', ip: c.ip, action: 'connexion refusée', ok: false, detail: e.message });
       throw new HttpError(e.code || 401, e.message);
     }
+  });
+  // premier démarrage : la première personne qui choisit un code devient l'administrateur
+  route('POST', '/api/setup', null, (c) => {
+    try {
+      const r = auth.setupFirst(c.body, c.ip);
+      audit.write({ user: r.user.username, role: r.user.role, ip: c.ip, action: 'compte créé', target: r.user.username, detail: 'administrateur (premier démarrage)' });
+      c.setCookie = [r.token, r.ttl];
+      return { user: r.user };
+    } catch (e) { throw new HttpError(e.code || 400, e.message); }
   });
   route('POST', '/api/logout', 'agent', (c) => { auth.logout(c.token); audit.write({ ...actorOf(c), action: 'déconnexion' }); c.setCookie = ['', 0]; return { ok: true }; });
   route('GET', '/api/me', 'agent', (c) => ({ user: c.user }));
@@ -312,12 +322,14 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
 
   route('GET', '/api/admin/users', T, () => auth.listUsers());
   route('POST', '/api/admin/users', T, (c) => {
-    try { auth.createUser(c.body); } catch (e) { throw new HttpError(400, /UNIQUE/.test(e.message) ? 'identifiant déjà pris' : e.message); }
-    audit.write({ ...actorOf(c), action: 'compte créé', target: c.body.username, detail: c.body.role }); return { ok: true };
+    let r; try { r = auth.createUser({ display: c.body.display, role: c.body.role, pin: c.body.pin }); } catch (e) { throw new HttpError(400, e.message); }
+    audit.write({ ...actorOf(c), action: 'compte créé', target: r.username, detail: c.body.role });
+    return { ok: true, username: r.username, pin: r.pin };
   });
   route('PUT', '/api/admin/users/:username', T, (c) => {
     const u = c.params.username.toLowerCase();
-    if (c.body.password) { try { auth.setPassword(u, c.body.password); } catch (e) { throw new HttpError(400, e.message); } }
+    let newPin = null;
+    if (c.body.pin !== undefined || c.body.resetPin) { try { newPin = auth.setPin(u, c.body.pin || undefined).pin; } catch (e) { throw new HttpError(400, e.message); } }
     if (c.body.role || c.body.disabled !== undefined || c.body.display !== undefined) {
       if (u === c.user.username && (c.body.disabled || (c.body.role && c.body.role !== 'technicien'))) throw new HttpError(400, 'vous ne pouvez pas retirer vos propres droits');
       const cur = db.prepare('SELECT * FROM users WHERE username=?').get(u);
@@ -325,7 +337,7 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
       db.prepare('UPDATE users SET role=?,disabled=?,display=? WHERE username=?').run(c.body.role && ROLES[c.body.role] ? c.body.role : cur.role, c.body.disabled === undefined ? cur.disabled : +!!c.body.disabled, c.body.display ?? cur.display, u);
       if (c.body.disabled) db.prepare('DELETE FROM sessions WHERE user_id=?').run(cur.id);
     }
-    audit.write({ ...actorOf(c), action: 'compte modifié', target: u }); return { ok: true };
+    audit.write({ ...actorOf(c), action: 'compte modifié', target: u, detail: newPin ? 'nouveau code' : '' }); return { ok: true, ...(newPin ? { pin: newPin } : {}) };
   });
 
   // ───────────────────────── traitement HTTP ─────────────────────────

@@ -18,7 +18,7 @@ Cadence runs the audiovisual installation of a museum or an exhibition: **projec
 
 - **Everything on in the morning, everything off in the evening**, on its own, following the museum calendar: hours per weekday, weekly closing day, late openings, dated exceptions (holidays, special evenings). Devices start a little before opening and stop a little after closing (adjustable).
 - **Scenes and sequences**: Open, Close, Maintenance, and your own. A scene chains steps with waits (power strip first, then PCs, then projectors one by one to avoid inrush current); control per device, per zone or for the whole installation.
-- **Three profiles** on tablet or Mac, over HTTPS with a password: the **agent** presses "Open" / "Close", sets the sound level, pauses the videos; the **stage manager** controls each device and the calendar; the **technician** configures everything.
+- **Three profiles** on tablet or Mac, over HTTPS, with a **6-digit code** typed on a keypad whose digits move after every key press (like a banking app): the **agent** presses "Open" / "Close", sets the sound level, pauses the videos; the **stage manager** controls each device and the calendar; the **technician** configures everything.
 - **Preset sound levels** (Mute, Low, Normal, Loud, editable, with per-device values if needed), **video pause and resume**.
 - **Workstation applications**: launched at boot in the chosen order, monitored (process, port, web page, heartbeat "ping"), restarted, then the workstation or the single device is restarted if needed (see `docs/SUPERVISION.md`, in French).
 - **Power consumption** per device (measured by metering NETIO strips, otherwise estimated) and a **monthly report as CSV or PDF**, written automatically to `rapports/` at the end of each month (5-minute measurement resolution).
@@ -39,12 +39,12 @@ PJLink (projectors), Samsung MDC, LG, NETIO (power strips, including arming the 
 
 ## Safe remote access
 
-HTTPS (generated certificate, renewed automatically, or your own), **named accounts**, hashed passwords (scrypt), lockout after five failures, limited sessions, request-forgery protection, security headers, **allowed-address list** (for example the VPN network only). Remote access from the office goes through **your VPN**: Cadence opens nothing on the internet.
+HTTPS (generated certificate, renewed automatically, or your own), **named people identified by a 6-digit code** (scrypt-hashed, easy codes refused, one-time shuffled keypad), lockout after five failures (5, 10, 20… minutes), limited sessions, request-forgery protection, security headers, **allowed-address list** (for example the VPN network only). Remote access from the office goes through **your VPN**: Cadence opens nothing on the internet.
 
 ## Try it (no hardware)
 
 ```bash
-npm test                   # 48 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
+npm test                   # 51 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
 npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
 ```
 
@@ -67,7 +67,7 @@ sudo ./deploy/linux/install.sh       # Linux: systemd service
 .\deploy\windows\install.ps1         # Windows: scheduled task (administrator PowerShell)
 ```
 
-On first start an `admin` account is created and its password written to `PREMIER-MOT-DE-PASSE.txt` in the data folder: change it, then delete the file. Accounts from the command line: `node src/cli.js adduser <username> <agent|regisseur|technicien>`. No internet? Provide a local time source (the machine must keep the right time).
+On first start, **the first person to open the app chooses their 6-digit code and becomes the administrator** (do it right at installation, before giving the address to anyone). They then define everyone else's code and profile in Settings → Accounts. The code identifies the person and sets their profile. From the command line: `node src/cli.js adduser <name> <agent|regisseur|technicien> [code]` and `setcode <username> [code]`. No internet? Provide a local time source (the machine must keep the right time).
 
 ## Layout
 

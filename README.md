@@ -18,7 +18,7 @@ Cadence pilote l'installation audiovisuelle d'un musée ou d'une exposition : **
 
 - **Allume tout le matin, éteint tout le soir**, seule, selon le calendrier du musée : horaires par jour, fermeture hebdomadaire, nocturnes, exceptions datées (jours fériés, vacances, soirées spéciales). Les appareils démarrent un peu avant l'ouverture et s'éteignent un peu après la fermeture (réglable).
 - **Scènes et séquences** : Ouvrir, Fermer, Maintenance, et les vôtres. Une scène enchaîne des étapes avec des attentes (la multiprise d'abord, puis les PC, puis les projecteurs, un par un pour éviter l'appel de courant) ; commande par appareil, par zone ou globale.
-- **Trois profils** sur tablette ou Mac, en HTTPS avec mot de passe : l'**agent** appuie sur « Ouvrir » / « Fermer », règle le niveau sonore, met les vidéos en pause ; le **régisseur** commande chaque appareil et l'agenda ; le **technicien** configure tout.
+- **Trois profils** sur tablette ou Mac, en HTTPS, avec un **code à 6 chiffres** saisi sur un clavier dont les chiffres changent de place à chaque touche (comme une appli de banque) : l'**agent** appuie sur « Ouvrir » / « Fermer », règle le niveau sonore, met les vidéos en pause ; le **régisseur** commande chaque appareil et l'agenda ; le **technicien** configure tout.
 - **Niveaux sonores préréglés** (Muet, Bas, Normal, Fort, modifiables, avec des valeurs propres à un appareil si besoin), **pause et reprise des vidéos**.
 - **Applications des postes** : lancées au démarrage dans l'ordre voulu, surveillées (processus, port, page web, « ping »), relancées, puis relance du poste ou de l'appareil seul si besoin (voir `docs/SUPERVISION.md`).
 - **Consommation** par appareil (mesurée par les multiprises NETIO à comptage, sinon estimée) et **rapport mensuel en CSV ou PDF**, écrit automatiquement dans `rapports/` à la fin de chaque mois (résolution de la mesure : 5 minutes).
@@ -44,7 +44,7 @@ HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **c
 ## Essayer (sans matériel)
 
 ```bash
-npm test                   # 48 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
+npm test                   # 51 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
 npm run demo               # appareils simulés, scènes et calendrier d'exemple (compte admin / demo-cadence)
 ```
 
@@ -67,7 +67,7 @@ sudo ./deploy/linux/install.sh       # Linux : service systemd
 .\deploy\windows\install.ps1         # Windows : tâche planifiée (PowerShell administrateur)
 ```
 
-Au premier démarrage, un compte `admin` est créé et son mot de passe écrit dans `PREMIER-MOT-DE-PASSE.txt` du dossier de données : changez-le, puis supprimez le fichier. Comptes en ligne de commande : `node src/cli.js adduser <identifiant> <agent|regisseur|technicien>`. Pas d'internet ? Prévoir une source de temps locale (la machine doit garder la bonne heure).
+Au premier démarrage, **la première personne qui ouvre l'application choisit son code à 6 chiffres et devient l'administrateur** (faites-le dès l'installation, avant de donner l'adresse aux autres). Elle définit ensuite les codes et les profils des autres dans Réglages → Comptes. Le code identifie la personne et détermine son profil. En ligne de commande : `node src/cli.js adduser <nom> <agent|regisseur|technicien> [code]` et `setcode <identifiant> [code]`. Pas d'internet ? Prévoir une source de temps locale (la machine doit garder la bonne heure).
 
 ## Organisation
 

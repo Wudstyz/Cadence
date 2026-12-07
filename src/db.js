@@ -30,6 +30,8 @@ export function openDb(dir) {
   db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;');
   db.exec(SCHEMA);
   // migration : colonne « matériel présent » ajoutée après la première version
+  if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'pin_idx')) db.exec('ALTER TABLE users ADD COLUMN pin_idx TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pin ON users(pin_idx)');
   if (!db.prepare('PRAGMA table_info(devices)').all().some((c) => c.name === 'enabled')) db.exec('ALTER TABLE devices ADD COLUMN enabled INTEGER DEFAULT 1');
   return db;
 }

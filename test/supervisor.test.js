@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import './helpers.js';
 import { createApp } from '../src/app.js';
-import { serve } from './helpers.js';
+import { serve, pinLogin } from './helpers.js';
 
 /** Un poste simulé : des processus « vivants » dans un tableau, des commandes qui les lancent ou les tuent. */
 function lab({ apps, watchdog, extra = {} }) {
@@ -109,11 +109,11 @@ test('supervision : un appareil muet est relancé seul — sa propre commande é
 test('supervision : relance manuelle d\'un appareil par l\'API, droits et appareil volontairement éteint', async () => {
   const L = lab({ apps: [], watchdog: { steps: ['power'], offSec: 0, stepWaitSec: 1 } });
   const S = await serve(L.app);
-  L.app.auth.createUser({ username: 'agent', display: 'A', role: 'agent', password: 'agent-pass-123' });
-  L.app.auth.createUser({ username: 'regie', display: 'R', role: 'regisseur', password: 'regie-pass-123' });
-  const a = S.client(); await a.call('POST', '/api/login', { username: 'agent', password: 'agent-pass-123' });
+  L.app.auth.createUser({ display: 'A', role: 'agent', pin: '482915' });
+  L.app.auth.createUser({ display: 'R', role: 'regisseur', pin: '739204' });
+  const a = S.client(); await pinLogin(S, '482915', a);
   assert.equal((await a.call('POST', '/api/devices/pc1/restart')).status, 403);
-  const r = S.client(); await r.call('POST', '/api/login', { username: 'regie', password: 'regie-pass-123' });
+  const r = S.client(); await pinLogin(S, '739204', r);
   await L.app.fleet.exec('pc1', 'power', false, { source: 't' });
   const off = await r.call('POST', '/api/devices/pc1/restart');
   assert.equal(off.status, 400); assert.match(off.json.error, /éteint volontairement/);

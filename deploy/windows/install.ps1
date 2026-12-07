@@ -13,5 +13,5 @@ $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New
 [Environment]::SetEnvironmentVariable('CADENCE_PORT', '8443', 'Machine')
 Register-ScheduledTask -TaskName 'Cadence' -Action $action -Trigger $trigger -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask -TaskName 'Cadence'
-Write-Host "Cadence démarré. Premier mot de passe : $data\PREMIER-MOT-DE-PASSE.txt"
+Write-Host "Cadence démarré. Ouvrez l'application : la première personne choisit son code à 6 chiffres et devient l'administrateur."
 Write-Host "Windows : pas de commande openssl par défaut — installez-la (Git for Windows l'inclut) ou déposez key.pem / cert.pem dans $data\tls."

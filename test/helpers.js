@@ -46,3 +46,11 @@ export async function serve(app) {
   });
   return { base, client, close: () => srv.close() };
 }
+
+/** Connexion par code sur le clavier mélangé : on « touche » la position où s'affiche chaque chiffre. */
+export async function pinLogin(srv, pin, client = srv.client()) {
+  const k = (await client.call('GET', '/api/keypad')).json;
+  const taps = [...pin].map((d, i) => k.layouts[i].indexOf(+d));
+  const r = await client.call('POST', '/api/login', { keypad: k.id, taps });
+  return { c: client, r, keypad: k };
+}

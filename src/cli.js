@@ -17,8 +17,8 @@ function ask(q, hidden = false) {
 }
 
 const HELP = `Cadence — commandes
-  adduser <identifiant> <agent|regisseur|technicien> [mot de passe]
-  passwd <identifiant> [mot de passe]
+  adduser <nom> <agent|regisseur|technicien> [code à 6 chiffres]   (sans code : un code est tiré au hasard)
+  setcode <identifiant> [code à 6 chiffres]
   users
   verify-journal          vérifie que le journal n'a pas été modifié
   backup <fichier.db>     copie cohérente de la base (à chaud)
@@ -31,17 +31,17 @@ const audit = new Audit(db);
 
 switch (cmd) {
   case 'adduser': {
-    const [u, role, pw] = args;
-    if (!u || !role) { console.log(HELP); process.exit(1); }
-    auth.createUser({ username: u, role, password: pw || await ask('Mot de passe : ', true) });
-    audit.write({ user: 'cli', action: 'compte créé', target: u, detail: role });
-    console.log(`Compte ${u} créé (${role}).`); break;
+    const [name, role, pin] = args;
+    if (!name || !role) { console.log(HELP); process.exit(1); }
+    const r = auth.createUser({ display: name, role, pin });
+    audit.write({ user: 'cli', action: 'compte créé', target: r.username, detail: role });
+    console.log(`Compte « ${name} » créé (${role}). Identifiant ${r.username} — code : ${r.pin}`); break;
   }
-  case 'passwd': {
-    const [u, pw] = args;
-    auth.setPassword(u, pw || await ask('Nouveau mot de passe : ', true));
-    audit.write({ user: 'cli', action: 'mot de passe changé', target: u });
-    console.log('Mot de passe changé.'); break;
+  case 'setcode': {
+    const [u, pin] = args;
+    const r = auth.setPin(u, pin);
+    audit.write({ user: 'cli', action: 'code changé', target: u });
+    console.log(`Nouveau code de ${u} : ${r.pin}`); break;
   }
   case 'users': for (const u of auth.listUsers()) console.log(`${u.username.padEnd(20)} ${u.role}${u.disabled ? ' (désactivé)' : ''}`); break;
   case 'verify-journal': { const r = audit.verify(); console.log(r.ok ? `Journal intact (${r.count} lignes).` : `JOURNAL ALTÉRÉ à la ligne ${r.brokenAt}.`); process.exit(r.ok ? 0 : 2); }
@@ -83,8 +83,9 @@ switch (cmd) {
     ]), 3, '🔧');
     kvSet(db, 'settings', { ...getSettings(db), siteName: 'Musée de démonstration' });
     audit.write({ user: 'cli', action: 'jeu de démonstration installé' });
-    if (auth.count() === 0) auth.createUser({ username: 'admin', display: 'Administrateur', role: 'technicien', password: 'demo-cadence' });
-    console.log('Démo prête (appareils simulés). Compte admin / demo-cadence si aucun compte n\'existait.'); break;
+    let demo = '';
+    if (auth.count() === 0) demo = ` Compte de démonstration « Administrateur » : code ${auth.createUser({ display: 'Administrateur', role: 'technicien', pin: '246813' }).pin}.`;
+    console.log('Démo prête (appareils simulés).' + demo + (demo ? '' : ' Au premier lancement, choisissez votre code.')); break;
   }
   default: console.log(HELP);
 }

@@ -11,4 +11,4 @@ cp -R src public package.json LICENSE /opt/cadence/
 chown -R cadence: /var/lib/cadence
 install -m 644 deploy/linux/cadence.service /etc/systemd/system/cadence.service
 systemctl daemon-reload && systemctl enable --now cadence
-echo "✓ Cadence démarré. Premier mot de passe : /var/lib/cadence/PREMIER-MOT-DE-PASSE.txt"
+echo "✓ Cadence démarré. Ouvrez l'application : la première personne choisit son code à 6 chiffres et devient l'administrateur."

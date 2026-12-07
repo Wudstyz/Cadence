@@ -31,21 +31,72 @@ const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(
 const fmtTime = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const fmtDay = (t) => new Date(t).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
-// ───────────── connexion ─────────────
-function renderLogin(msg = '') {
-  const u = h('input', { type: 'text', placeholder: 'Identifiant', autocomplete: 'username', autocapitalize: 'none' });
-  const p = h('input', { type: 'password', placeholder: 'Mot de passe', autocomplete: 'current-password' });
-  const err = h('div', { class: 'err' }, msg);
-  const go = async () => {
-    try { await api('POST', '/api/login', { username: u.value, password: p.value }); await boot(); }
-    catch (e) { err.textContent = e.message; p.value = ''; }
+// ───────────── connexion par code à 6 chiffres ─────────────
+/**
+ * Clavier « façon banque » : à chaque touche, les chiffres changent de place. Le serveur a tiré 6 dispositions ;
+ * on ne lui envoie que les POSITIONS touchées, jamais les chiffres.  onDone(positions) quand 6 touches sont saisies.
+ */
+function pinPad(keypad, title, onDone) {
+  let taps = [];
+  const dots = h('div', { class: 'dots' }, Array.from({ length: 6 }, () => h('i')));
+  const keys = h('div', { class: 'keys' });
+  const root = h('div', { class: 'pad' }, title ? h('div', { class: 'title' }, title) : null, dots, keys);
+  const draw = () => {
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i < taps.length));
+    const layout = keypad.layouts[Math.min(taps.length, 5)];
+    const key = (pos) => h('button', { class: 'key', type: 'button', onclick: () => press(pos) }, String(layout[pos]));
+    keys.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(key),
+      h('button', { class: 'key fn', type: 'button', onclick: () => { taps = []; draw(); } }, 'Effacer'), key(9),
+      h('button', { class: 'key fn', type: 'button', 'aria-label': 'Effacer le dernier chiffre', onclick: () => { taps.pop(); draw(); } }, '⌫'));
   };
-  p.addEventListener('keydown', (e) => e.key === 'Enter' && go());
+  const press = (pos) => {
+    if (taps.length >= 6) return;
+    taps.push(pos); draw();
+    if (taps.length === 6) { root.classList.add('busy'); setTimeout(() => onDone([...taps]), 160); }
+  };
+  const onKey = (e) => {
+    if (!root.isConnected) { document.removeEventListener('keydown', onKey); return; }
+    if (/^\d$/.test(e.key) && taps.length < 6) press(keypad.layouts[taps.length].indexOf(+e.key));
+    else if (e.key === 'Backspace') { taps.pop(); draw(); } else if (e.key === 'Escape') { taps = []; draw(); }
+  };
+  document.addEventListener('keydown', onKey);
+  root.fail = () => { taps = []; root.classList.remove('busy'); root.classList.add('bad'); setTimeout(() => root.classList.remove('bad'), 400); draw(); };
+  draw();
+  return root;
+}
+
+async function renderLogin(msg = '') {
+  let k;
+  try { k = await api('GET', '/api/keypad'); }
+  catch (e) { app.replaceChildren(h('div', { class: 'login' }, h('h1', {}, 'Cadence'), h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => renderLogin() }, 'Réessayer'))); return; }
+  if (k.setup) return renderSetup(k);
+  const err = h('div', { class: 'err' }, msg);
+  const pad = pinPad(k, 'Saisissez votre code', async (taps) => {
+    try { await api('POST', '/api/login', { keypad: k.id, taps }); await boot(); }
+    catch (e) { renderLogin(e.message); }
+  });
   app.replaceChildren(h('div', { class: 'login' },
     h('img', { src: '/icon.png', alt: '' }), h('h1', {}, 'Cadence'), h('div', { class: 'dim' }, 'Régie d\'exposition'),
-    h('div', { class: 'card', style: 'margin-top:24px;text-align:left' }, h('label', { class: 'f' }, h('span', {}, 'Identifiant'), u), h('label', { class: 'f' }, h('span', {}, 'Mot de passe'), p), err,
-      h('button', { class: 'btn primary', style: 'width:100%', onclick: go }, 'Se connecter'))));
-  u.focus();
+    h('div', { class: 'card', style: 'margin-top:24px' }, pad, err)));
+}
+
+/** Premier démarrage : la première personne qui choisit son code devient l'administrateur. */
+async function renderSetup(k1, msg = '') {
+  const name = h('input', { class: 'name', type: 'text', placeholder: 'Votre nom', autocomplete: 'name', maxlength: 40 });
+  const err = h('div', { class: 'err' }, msg);
+  const card = h('div', { class: 'card', style: 'margin-top:24px' });
+  app.replaceChildren(h('div', { class: 'login' },
+    h('img', { src: '/icon.png', alt: '' }), h('h1', {}, 'Bienvenue'),
+    h('div', { class: 'dim' }, 'Première utilisation : choisissez votre code à 6 chiffres. Vous serez l\'administrateur ; c\'est vous qui définirez ensuite les codes des autres personnes.'), name, card));
+  const step1 = (k) => card.replaceChildren(pinPad(k, 'Choisissez votre code', async (taps) => {
+    if (!name.value.trim()) { err.textContent = 'Indiquez d\'abord votre nom.'; name.focus(); return renderSetup(await api('GET', '/api/keypad'), 'Indiquez d\'abord votre nom.'); }
+    let k2; try { k2 = await api('GET', '/api/keypad'); } catch (e) { err.textContent = e.message; return; }
+    card.replaceChildren(pinPad(k2, 'Confirmez votre code', async (taps2) => {
+      try { await api('POST', '/api/setup', { display: name.value.trim(), keypad: k.id, taps, keypad2: k2.id, taps2 }); await boot(); }
+      catch (e) { renderSetup(await api('GET', '/api/keypad'), e.message); }
+    }), err);
+  }), err);
+  step1(k1);
 }
 
 // ───────────── structure ─────────────
@@ -318,14 +369,21 @@ async function adminScenes(body) {
       h('label', { class: 'f' }, h('span', {}, 'Étapes (JSON) — actions : power, volume, mute, pause, resume, input, command, volumePreset, wait ; cibles : device, zone, type, all ; wait et stagger en secondes'), f.steps),
       h('button', { class: 'btn primary', onclick: save }, 'Enregistrer')));
 }
+let pendingPin = null;
 async function adminUsers(body) {
   const users = await api('GET', '/api/admin/users');
-  const f = { username: h('input', { type: 'text', autocapitalize: 'none' }), display: h('input', { type: 'text' }), role: h('select', {}, Object.entries(ROLE_LABEL).map(([v, l]) => h('option', { value: v }, l))), password: h('input', { type: 'password', autocomplete: 'new-password' }) };
-  body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Comptes nominatifs'), h('table', {}, h('tbody', {}, users.map((u) => h('tr', {}, h('td', {}, h('strong', {}, u.display || u.username), h('div', { class: 'dim small' }, `${u.username}${u.disabled ? ' · désactivé' : ''}`)), h('td', {}, ROLE_LABEL[u.role]),
-    h('td', {}, h('button', { class: 'btn sm', onclick: async () => { const p = prompt(`Nouveau mot de passe pour ${u.username} (8 caractères min.)`); if (p) await act(() => api('PUT', `/api/admin/users/${u.username}`, { password: p }), 'Mot de passe changé'); } }, 'Mot de passe'), ' ',
-      u.username !== S.user.username ? h('button', { class: 'btn sm', onclick: async () => { await act(() => api('PUT', `/api/admin/users/${u.username}`, { disabled: !u.disabled })); renderView(); } }, u.disabled ? 'Réactiver' : 'Désactiver') : null)))))),
-    h('div', { class: 'card' }, h('h2', {}, 'Nouveau compte'), h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Identifiant'), f.username), h('label', { class: 'f' }, h('span', {}, 'Nom affiché'), f.display), h('label', { class: 'f' }, h('span', {}, 'Profil'), f.role), h('label', { class: 'f' }, h('span', {}, 'Mot de passe (8 min.)'), f.password)),
-      h('button', { class: 'btn primary', onclick: async () => { await act(() => api('POST', '/api/admin/users', { username: f.username.value, display: f.display.value, role: f.role.value, password: f.password.value }), 'Compte créé'); renderView(); } }, 'Créer')));
+  const f = { display: h('input', { type: 'text', placeholder: 'ex. Marie Dupont' }), role: h('select', {}, Object.entries(ROLE_LABEL).map(([v, l]) => h('option', { value: v }, l))), pin: h('input', { type: 'text', inputmode: 'numeric', maxlength: 6, placeholder: '6 chiffres (vide = tiré au hasard)', autocomplete: 'off' }) };
+  const shown = h('div');
+  const showPin = (who, pin) => shown.replaceChildren(h('div', { class: 'card', style: 'border-color:var(--accent)' }, h('h2', {}, `Code de ${who}`), h('div', { style: 'font-size:40px;letter-spacing:.25em;font-weight:700;user-select:all' }, pin), h('div', { class: 'dim' }, 'Communiquez-le à la personne : il ne sera plus affiché (seul un nouveau code pourra être défini).')));
+  const keep = pendingPin; pendingPin = null;
+  body.replaceChildren(shown, h('div', { class: 'card' }, h('h2', {}, 'Personnes et codes'), h('div', { class: 'dim small' }, 'Chaque personne a son code à 6 chiffres : c\'est lui qui détermine son profil et qui est inscrit au journal.'),
+    h('table', {}, h('tbody', {}, users.map((u) => h('tr', {}, h('td', {}, h('strong', {}, u.display || u.username), u.disabled ? h('div', { class: 'dim small' }, 'désactivé') : null),
+      h('td', {}, h('select', { onchange: async (e) => { await act(() => api('PUT', `/api/admin/users/${u.username}`, { role: e.target.value }), 'Profil modifié'); renderView(); } }, Object.entries(ROLE_LABEL).map(([v, l]) => h('option', { value: v, selected: v === u.role }, l)))),
+      h('td', {}, h('button', { class: 'btn sm', onclick: async () => { const r = await act(() => api('PUT', `/api/admin/users/${u.username}`, { resetPin: true })); if (r?.pin) { pendingPin = [u.display || u.username, r.pin]; renderView(); } } }, 'Nouveau code'), ' ',
+        u.username !== S.user.username ? h('button', { class: 'btn sm', onclick: async () => { await act(() => api('PUT', `/api/admin/users/${u.username}`, { disabled: !u.disabled })); renderView(); } }, u.disabled ? 'Réactiver' : 'Désactiver') : null)))))),
+    h('div', { class: 'card' }, h('h2', {}, 'Ajouter une personne'), h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Nom'), f.display), h('label', { class: 'f' }, h('span', {}, 'Profil'), f.role), h('label', { class: 'f' }, h('span', {}, 'Code'), f.pin)),
+      h('button', { class: 'btn primary', onclick: async () => { const r = await act(() => api('POST', '/api/admin/users', { display: f.display.value, role: f.role.value, pin: f.pin.value || undefined }), 'Personne ajoutée'); if (r?.pin) { pendingPin = [f.display.value || r.username, r.pin]; renderView(); } } }, 'Créer')));
+  if (keep) showPin(...keep);
 }
 async function adminSettings(body) {
   const s = await api('GET', '/api/admin/settings');

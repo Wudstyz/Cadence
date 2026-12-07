@@ -38,6 +38,6 @@ launchctl bootstrap system /Library/LaunchDaemons/$LABEL.plist
 pmset -a sleep 0 disksleep 0 displaysleep 0 autorestart 1 womp 1 powernap 0 || true
 
 echo "✓ Cadence installé et démarré (https://$(hostname):8443)."
-echo "  Premier mot de passe : $DATA/PREMIER-MOT-DE-PASSE.txt"
+  echo "  Ouvrez l'application : la première personne choisit son code à 6 chiffres et devient l'administrateur."
 echo "  Journal technique   : /var/log/cadence.log"
 echo "  Pensez à régler l'ouverture de session automatique et un serveur de temps local (pas d'internet)."
