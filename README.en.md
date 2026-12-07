@@ -6,7 +6,7 @@
 
 **An exhibition control room that runs by itself: it switches everything on in the morning, off in the evening, and is operated from a tablet or a Mac.**
 
-![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dependencies](https://img.shields.io/badge/dependencies-none-green) ![Tests](https://img.shields.io/badge/tests-33%20passing-green) ![Private license](https://img.shields.io/badge/license-private-red)
+![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dependencies](https://img.shields.io/badge/dependencies-none-green) ![Tests](https://img.shields.io/badge/tests-58%20passing-green) ![Private license](https://img.shields.io/badge/license-private-red)
 
 [Version française](README.md)
 
@@ -46,7 +46,7 @@ HTTPS (generated certificate, renewed automatically, or your own), **named peopl
 
 ```bash
 npm test                   # 58 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
-npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
+npm run demo               # simulated devices, scenes and a sample calendar (demo administrator code: 246813)
 ```
 
 Then open <https://localhost:8443> (self-signed certificate).
@@ -78,7 +78,7 @@ src/drivers/   PJLink, Samsung, LG, NETIO, PC, BrightSign, generic device, simul
 public/     tablet interface (single page, no dependency)
 mac/        Mac app (Swift, WebKit window)
 deploy/     service installation (macOS, Linux, Windows)
-docs/       protocols and sources
+docs/       specifications, architecture file, presentation, full guide (Word, in French), protocols
 test/       tests (simulated devices, fake protocol servers)
 ```
 

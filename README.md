@@ -6,7 +6,7 @@
 
 **La régie d'une exposition qui tourne toute seule : elle allume le matin, éteint le soir, et se commande d'une tablette ou d'un Mac.**
 
-![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-green) ![Tests](https://img.shields.io/badge/tests-33%20OK-green) ![Licence privée](https://img.shields.io/badge/licence-priv%C3%A9e-red)
+![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-green) ![Tests](https://img.shields.io/badge/tests-58%20OK-green) ![Licence privée](https://img.shields.io/badge/licence-priv%C3%A9e-red)
 
 [English version](README.en.md)
 
@@ -40,13 +40,13 @@ PJLink (vidéoprojecteurs), Samsung MDC, LG, NETIO (multiprises, y compris l'arm
 
 ## Sûreté de l'accès à distance
 
-HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **comptes nominatifs**, mots de passe hachés (scrypt), blocage après cinq échecs, session limitée, protection contre les requêtes forgées, en-têtes de sécurité, **liste d'adresses autorisées** (par exemple le seul réseau du VPN). La connexion depuis le bureau passe par **votre VPN** : Cadence n'ouvre rien sur internet.
+HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **comptes nominatifs**, codes hachés (scrypt), blocage après cinq échecs, session limitée, protection contre les requêtes forgées, en-têtes de sécurité, **liste d'adresses autorisées** (par exemple le seul réseau du VPN). La connexion depuis le bureau passe par **votre VPN** : Cadence n'ouvre rien sur internet.
 
 ## Essayer (sans matériel)
 
 ```bash
 npm test                   # 58 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
-npm run demo               # appareils simulés, scènes et calendrier d'exemple (compte admin / demo-cadence)
+npm run demo               # appareils simulés, scènes et calendrier d'exemple (code administrateur de démonstration : 246813)
 ```
 
 Puis ouvrir <https://localhost:8443> (certificat auto-signé).
@@ -78,7 +78,7 @@ src/drivers/   PJLink, Samsung, LG, NETIO, PC, BrightSign, équipement génériq
 public/     interface tablette (page unique, sans dépendance)
 mac/        application Mac (Swift, fenêtre WebKit)
 deploy/     installation en service (macOS, Linux, Windows)
-docs/       protocoles et sources
+docs/       cahier des charges, DAT, présentation, guide complet (Word), protocoles, supervision
 test/       tests (appareils simulés, faux serveurs de protocole)
 ```
 
