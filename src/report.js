@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { BUCKET_SECONDS } from './energy.js';
 import { tablePdf } from './pdf.js';
 
@@ -55,4 +57,29 @@ export function reportPdf(rep, siteName, now = new Date()) {
       ...Object.entries(rep.zones).map(([z, k]) => `Zone ${z} : ${fr(k, 2)} kWh`),
     ],
   });
+}
+
+/**
+ * Rapports mensuels automatiques : le mois écoulé est écrit (CSV + PDF) dans <données>/rapports/ dès qu'il est fini,
+ * y compris les mois manqués si la machine est restée arrêtée. Un rapport déjà écrit n'est jamais réécrit.
+ */
+export function ensureMonthlyReports(db, fleet, dir, siteName, now = new Date(), maxBack = 12) {
+  const out = path.join(dir, 'rapports');
+  const first = db.prepare('SELECT MIN(ts) t FROM energy').get().t;
+  if (!first) return [];
+  fs.mkdirSync(out, { recursive: true });
+  const made = [];
+  const start = new Date(first * 1000);
+  for (let i = 1; i <= maxBack; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    if (d < new Date(start.getFullYear(), start.getMonth(), 1)) break;
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const base = path.join(out, `consommation-${month}`);
+    if (fs.existsSync(`${base}.pdf`) && fs.existsSync(`${base}.csv`)) continue;
+    const rep = monthReport(db, fleet, month, now);
+    fs.writeFileSync(`${base}.csv`, reportCsv(rep));
+    fs.writeFileSync(`${base}.pdf`, reportPdf(rep, siteName, now));
+    made.push(month);
+  }
+  return made;
 }

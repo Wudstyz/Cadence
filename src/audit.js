@@ -12,7 +12,8 @@ export class Audit {
       .update([prev, r.ts, r.user ?? '', r.role ?? '', r.ip ?? '', r.action, r.target ?? '', r.detail ?? '', r.ok ? 1 : 0].join('\u0001'))
       .digest('hex');
   }
-  write({ user = 'système', role = '', ip = '', action, target = '', detail = '', ok = true }) {
+  write({ user, source, role = '', ip = '', action, target = '', detail = '', ok = true }) {
+    user = user || source || 'système'; // les actions du planning ou de l'auto-réparation portent leur origine
     const r = { ts: Date.now(), user, role, ip, action, target, detail: String(detail).slice(0, 500), ok };
     const hash = Audit.digest(this.last, r);
     this.ins.run(r.ts, r.user, r.role, r.ip, r.action, r.target, r.detail, ok ? 1 : 0, hash);

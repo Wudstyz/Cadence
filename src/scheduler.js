@@ -76,6 +76,18 @@ export class Scheduler {
       this.#launch(s.openScene, 'reprise après redémarrage');
       return true;
     }
+    // Coupure pendant la fermeture : la journée est finie mais des appareils sont encore voulus allumés → on termine
+    if (!p && [...this.fleet.desired.values()].some((d) => d.power === 'on')) {
+      const cal = this.getCalendar();
+      for (const d of [addDays(startOfDay(now), -1), startOfDay(now)]) {
+        const q = planFor(d, cal, s);
+        if (q && now >= q.closeAt && this.has(`open:${q.day}`) && this.has(`close:${q.day}`)) {
+          this.audit.write({ action: 'reprise', detail: 'redémarrage pendant ou après la fermeture : la fermeture est terminée' });
+          this.#launch(s.closeScene, 'reprise après redémarrage');
+          return true;
+        }
+      }
+    }
     return false;
   }
 

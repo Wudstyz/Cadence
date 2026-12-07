@@ -20,7 +20,7 @@ Cadence pilote l'installation audiovisuelle d'un musée ou d'une exposition : **
 - **Scènes et séquences** : Ouvrir, Fermer, Maintenance, et les vôtres. Une scène enchaîne des étapes avec des attentes (la multiprise d'abord, puis les PC, puis les projecteurs, un par un pour éviter l'appel de courant) ; commande par appareil, par zone ou globale.
 - **Trois profils** sur tablette ou Mac, en HTTPS avec mot de passe : l'**agent** appuie sur « Ouvrir » / « Fermer », règle le niveau sonore, met les vidéos en pause ; le **régisseur** commande chaque appareil et l'agenda ; le **technicien** configure tout.
 - **Niveaux sonores préréglés** (Muet, Bas, Normal, Fort, modifiables, avec des valeurs propres à un appareil si besoin), **pause et reprise des vidéos**.
-- **Consommation** par appareil (mesurée par les multiprises NETIO à comptage, sinon estimée) et **rapport mensuel en CSV ou PDF**.
+- **Consommation** par appareil (mesurée par les multiprises NETIO à comptage, sinon estimée) et **rapport mensuel en CSV ou PDF**, écrit automatiquement dans `rapports/` à la fin de chaque mois (résolution de la mesure : 5 minutes).
 - **Journal nominatif** de chaque action (qui, quoi, quand, depuis quelle adresse), **chaîné par hachage** : toute modification après coup est détectée. Export CSV.
 - **Du matériel qui change d'une exposition à l'autre** : chaque appareil se marque « présent » ou « absent » en un geste ; un appareil absent est ignoré partout (scènes, alertes, mesures) mais reste déclaré. La configuration complète (appareils, scènes, calendrier, réglages) s'exporte et se réimporte, sans racheter de licence. Elle fonctionne aussi avec très peu de matériel, ou aucun.
 
@@ -43,7 +43,7 @@ HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **c
 ## Essayer (sans matériel)
 
 ```bash
-npm test                   # 33 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports
+npm test                   # 39 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
 npm run demo               # appareils simulés, scènes et calendrier d'exemple (compte admin / demo-cadence)
 ```
 

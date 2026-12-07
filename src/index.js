@@ -4,6 +4,7 @@ import https from 'node:https';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp } from './app.js';
+import { ensureMonthlyReports } from './report.js';
 import { ensureCert } from './tls.js';
 
 const dataDir = path.resolve(process.env.CADENCE_DATA || process.env.REGIE_DATA || './data');
@@ -33,7 +34,10 @@ if (auth.count() === 0) {
 
 const server = insecure ? http.createServer(app.handler) : https.createServer({ key: tls.key, cert: tls.cert, minVersion: 'TLSv1.2' }, app.handler);
 server.on('error', (e) => { console.error('[cadence] serveur', e.message); process.exit(1); });
-server.listen(port, host, () => log(`Cadence prêt sur ${insecure ? 'http' : 'https'}://${host}:${port}`));
+server.listen(port, host, () => {
+  log(`Cadence prêt sur ${insecure ? 'http' : 'https'}://${host}:${port}`);
+  if (tls) log(`Empreinte SHA-256 du certificat (à comparer au premier accès d'un poste) : ${new crypto.X509Certificate(tls.cert).fingerprint256}`);
+});
 
 audit.write({ action: 'démarrage', detail: `Cadence ${process.env.npm_package_version || ''} · ${process.platform}` });
 
@@ -49,6 +53,7 @@ every(10_000, () => scheduler.tick());
 every(60_000, () => fleet.enforce());
 every(60_000, () => energy.sample());
 every(3600_000, () => auth.purge());
+every(3600_000, () => { energy.flush(); const m = ensureMonthlyReports(app.db, fleet, dataDir, app.settings().siteName); if (m.length) audit.write({ action: 'rapport mensuel', detail: `écrit pour ${m.join(', ')}` }); });
 every(30_000, () => fs.writeFileSync(path.join(dataDir, 'heartbeat'), String(Date.now()))); // pour un contrôle extérieur
 
 const stop = (sig) => { log(`arrêt (${sig})`); try { energy.flush(); audit.write({ action: 'arrêt', detail: sig }); } catch {} process.exit(0); };

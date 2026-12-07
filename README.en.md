@@ -20,7 +20,7 @@ Cadence runs the audiovisual installation of a museum or an exhibition: **projec
 - **Scenes and sequences**: Open, Close, Maintenance, and your own. A scene chains steps with waits (power strip first, then PCs, then projectors one by one to avoid inrush current); control per device, per zone or for the whole installation.
 - **Three profiles** on tablet or Mac, over HTTPS with a password: the **agent** presses "Open" / "Close", sets the sound level, pauses the videos; the **stage manager** controls each device and the calendar; the **technician** configures everything.
 - **Preset sound levels** (Mute, Low, Normal, Loud, editable, with per-device values if needed), **video pause and resume**.
-- **Power consumption** per device (measured by metering NETIO strips, otherwise estimated) and a **monthly report as CSV or PDF**.
+- **Power consumption** per device (measured by metering NETIO strips, otherwise estimated) and a **monthly report as CSV or PDF**, written automatically to `rapports/` at the end of each month (5-minute measurement resolution).
 - **Named audit log** of every action (who, what, when, from which address), **hash-chained**: any later tampering is detected. CSV export.
 - **Equipment that changes between exhibitions**: each device is marked "present" or "absent" in one tap; an absent device is ignored everywhere (scenes, alerts, measurements) but stays declared. The whole configuration (devices, scenes, calendar, settings) can be exported and re-imported, with no license to buy again. It also works with very little equipment, or none.
 
@@ -43,7 +43,7 @@ HTTPS (generated certificate, renewed automatically, or your own), **named accou
 ## Try it (no hardware)
 
 ```bash
-npm test                   # 33 tests: calendar, catch-up after outages, protocols, permissions, log, reports
+npm test                   # 39 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
 npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
 ```
 

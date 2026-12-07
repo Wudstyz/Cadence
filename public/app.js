@@ -167,7 +167,7 @@ function exceptionsEditor(cal) {
   const ex = [...cal.exceptions];
   const save = () => act(() => api('PUT', '/api/calendar', { exceptions: ex }), 'Calendrier enregistré').then(() => renderView());
   const from = h('input', { type: 'date' }), to = h('input', { type: 'date' }), kind = h('select', {}, h('option', { value: 'hours' }, 'Horaires spéciaux (nocturne…)'), h('option', { value: 'closed' }, 'Fermé')),
-    open = h('input', { type: 'time', value: '10:00' }), close = h('input', { type: 'time', value: '22:00' }), label = h('input', { type: 'text', placeholder: 'Libellé (ex. Nocturne, Jour férié)' });
+    open = h('input', { type: 'text', inputmode: 'numeric', placeholder: '10:00', value: '10:00' }), close = h('input', { type: 'text', inputmode: 'numeric', placeholder: '22:00 (ou 26:00)', value: '22:00' }), label = h('input', { type: 'text', placeholder: 'Libellé (ex. Nocturne, Jour férié)' });
   const add = () => {
     if (!from.value) return toast('Choisissez une date', true);
     const e = { from: from.value, to: to.value || from.value, label: label.value };
@@ -184,14 +184,14 @@ function exceptionsEditor(cal) {
 function weeklyEditor(cal) {
   const rows = DAYS.map(([k, l]) => {
     const w = cal.weekly[k];
-    const on = h('input', { type: 'checkbox', checked: !!w }), o = h('input', { type: 'time', value: w?.open || '10:00' }), c = h('input', { type: 'time', value: w?.close || '18:00' }), lab = h('input', { type: 'text', value: w?.label || '', placeholder: 'ex. Nocturne' });
+    const on = h('input', { type: 'checkbox', checked: !!w }), o = h('input', { type: 'text', inputmode: 'numeric', value: w?.open || '10:00' }), c = h('input', { type: 'text', inputmode: 'numeric', value: w?.close || '18:00' }), lab = h('input', { type: 'text', value: w?.label || '', placeholder: 'ex. Nocturne' });
     return { k, on, o, c, lab, tr: h('tr', {}, h('td', {}, h('label', { class: 'row' }, on, l)), h('td', {}, o), h('td', {}, c), h('td', {}, lab)) };
   });
   const save = () => {
     const weekly = {}; for (const r of rows) weekly[r.k] = r.on.checked ? { open: r.o.value, close: r.c.value, ...(r.lab.value ? { label: r.lab.value } : {}) } : null;
     act(() => api('PUT', '/api/calendar', { weekly }), 'Semaine type enregistrée');
   };
-  return h('div', { class: 'card' }, h('h2', {}, 'Semaine type (technicien)'), h('div', { class: 'dim small' }, 'Décochez le jour de fermeture hebdomadaire. Une heure comme 26:00 se saisit dans les exceptions ou les réglages pour une fermeture après minuit.'),
+  return h('div', { class: 'card' }, h('h2', {}, 'Semaine type (technicien)'), h('div', { class: 'dim small' }, 'Décochez le jour de fermeture hebdomadaire. Format HH:MM ; pour fermer après minuit, saisissez 24:30 ou 26:00 (= 2 h le lendemain).'),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Jour'), h('th', {}, 'Ouverture'), h('th', {}, 'Fermeture'), h('th', {}, 'Libellé'))), h('tbody', {}, rows.map((r) => r.tr))), h('div', { style: 'margin-top:12px' }, h('button', { class: 'btn primary', onclick: save }, 'Enregistrer')));
 }
 
@@ -306,10 +306,18 @@ async function adminSettings(body) {
     h('label', { class: 'f' }, h('span', {}, 'Scène d\'ouverture (identifiant)'), f.openScene), h('label', { class: 'f' }, h('span', {}, 'Scène de fermeture (identifiant)'), f.closeScene), h('label', { class: 'f' }, h('span', {}, 'Filet de sécurité (tout éteindre si oublié, à)'), f.safetyCloseTime),
     h('label', { class: 'f' }, h('span', {}, 'Durée d\'une session (heures)'), f.sessionHours), h('label', { class: 'f' }, h('span', {}, 'Niveaux sonores (JSON, 0–100)'), f.volumePresets), h('label', { class: 'f' }, h('span', {}, 'Adresses autorisées (VPN, tablettes)'), f.allowedCidrs)),
     h('label', { class: 'row', style: 'margin:8px 0 14px' }, f.autoEnabled, 'Planning automatique actif'), h('button', { class: 'btn primary', onclick: () => save().catch((e) => toast(e.message, true)) }, 'Enregistrer')),
+    certCard(),
     h('div', { class: 'card' }, h('h2', {}, 'Configuration d\'exposition'), h('div', { class: 'dim small', style: 'margin-bottom:10px' }, 'Exportez appareils, scènes, calendrier et réglages pour les retrouver à la prochaine exposition ; les comptes et le journal ne sont pas inclus.'),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/admin/config' }, 'Exporter'),
         h('label', { class: 'btn', style: 'cursor:pointer' }, 'Importer (fusionner)…', h('input', { type: 'file', accept: 'application/json', style: 'display:none', onchange: (e) => importConfig(e.target.files[0], 'merge') })),
         h('label', { class: 'btn danger', style: 'cursor:pointer' }, 'Importer (remplacer)…', h('input', { type: 'file', accept: 'application/json', style: 'display:none', onchange: (e) => confirm('Remplacer TOUS les appareils et scènes par ceux du fichier ?') && importConfig(e.target.files[0], 'replace') })))));
+}
+function certCard() {
+  const box = h('div', { class: 'card' }, h('h2', {}, 'Certificat HTTPS du serveur'), h('div', { class: 'dim' }, 'Chargement…'));
+  api('GET', '/api/admin/cert').then((c) => box.replaceChildren(h('h2', {}, 'Certificat HTTPS du serveur'),
+    c.https ? [h('div', { class: 'dim small' }, 'À comparer avec l\'empreinte affichée par l\'application ou la tablette à la première connexion :'), h('div', { style: 'font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;margin:8px 0' }, c.fingerprint), h('div', { class: 'dim small' }, `Valable jusqu'au ${new Date(c.validTo).toLocaleDateString('fr-FR')}`)]
+      : h('div', { class: 'dim' }, 'Ce serveur tourne sans HTTPS (essais en local uniquement).'))).catch(() => {});
+  return box;
 }
 async function importConfig(file, mode) {
   if (!file) return;

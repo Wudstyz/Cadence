@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, kvGet, kvSet, getSettings, getCalendar, DEFAULT_SETTINGS } from './db.js';
@@ -163,6 +164,11 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
   // ───── administration (technicien) ─────
   const T = 'technicien';
   route('GET', '/api/admin/types', T, () => Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [k, { label: v.label, port: v.port }])));
+  route('GET', '/api/admin/cert', T, () => {
+    if (!certPath) return { https: false };
+    const x = new crypto.X509Certificate(fs.readFileSync(certPath));
+    return { https: true, fingerprint: x.fingerprint256, validTo: x.validTo, subjectAltName: x.subjectAltName };
+  });
   route('GET', '/api/admin/settings', T, () => settings());
   route('PUT', '/api/admin/settings', T, (c) => {
     const next = { ...settings() };

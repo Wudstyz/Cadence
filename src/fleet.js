@@ -147,7 +147,7 @@ export class Fleet extends EventEmitter {
       if (!want || it.def.options.enforce === false || !it.caps.includes('power')) continue;
       const p = it.state.power;
       if (p === 'warming' || p === 'cooling' || p === want.power) continue;
-      if (p === 'unknown' && it.state.online !== false) continue;
+      if (p === 'unknown' && (it.state.online !== false || want.power === 'off')) continue; // on ne s'acharne pas sur un appareil éteint et muet
       if (Date.now() - want.ts < 90_000 * timeScale()) continue;
       const b = it.budget;
       if (Date.now() - b.t > 3600_000) { b.t = Date.now(); b.n = 0; }
@@ -164,7 +164,8 @@ export class Fleet extends EventEmitter {
     const out = [];
     for (const it of this.items.values()) {
       const s = it.state, want = this.desired.get(it.def.id);
-      if (s.online === false && s.fails >= n) out.push({ id: it.def.id, name: it.def.name, level: 'erreur', text: `injoignable : ${s.error}` });
+      // un appareil voulu éteint qui ne répond plus (écran en veille profonde, PC arrêté) est normal : pas d'alerte
+      if (s.online === false && s.fails >= n && want?.power !== 'off') out.push({ id: it.def.id, name: it.def.name, level: 'erreur', text: `injoignable : ${s.error}` });
       else if (want && it.caps.includes('power') && (s.power === 'on' || s.power === 'off') && s.power !== want.power && Date.now() - want.ts > 300_000)
         out.push({ id: it.def.id, name: it.def.name, level: 'attention', text: `devrait être ${want.power === 'on' ? 'allumé' : 'éteint'}` });
       else if (s.detail?.fault) out.push({ id: it.def.id, name: it.def.name, level: 'attention', text: `défaut signalé (${s.detail.fault})` });
