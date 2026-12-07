@@ -10,6 +10,7 @@ import { SceneRunner } from './scenes.js';
 import { Scheduler } from './scheduler.js';
 import { Energy } from './energy.js';
 import { TYPES, makeDriver } from './drivers/index.js';
+import { PROFILES } from './profiles.js';
 import { planFor, startOfDay, addDays, upcoming, validateCalendar } from './calendar.js';
 import { monthReport, reportCsv, reportPdf } from './report.js';
 
@@ -163,6 +164,7 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
 
   // ───── administration (technicien) ─────
   const T = 'technicien';
+  route('GET', '/api/admin/profiles', T, () => PROFILES);
   route('GET', '/api/admin/types', T, () => Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [k, { label: v.label, port: v.port }])));
   route('GET', '/api/admin/cert', T, () => {
     if (!certPath) return { https: false };

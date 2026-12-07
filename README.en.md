@@ -43,7 +43,7 @@ HTTPS (generated certificate, renewed automatically, or your own), **named accou
 ## Try it (no hardware)
 
 ```bash
-npm test                   # 39 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
+npm test                   # 42 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
 npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
 ```
 

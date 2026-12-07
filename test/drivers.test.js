@@ -165,3 +165,53 @@ test('NETIO : armer / désarmer le planning interne (Action 21 / 20)', async () 
   assert.deepEqual(actions, [21, 20]);
   await assert.rejects(n.command('autre'), /inconnue/);
 });
+
+test('modèles : Waves System EventPlayer mkII — trames exactes du manuel (81 21 16, 81 03 0E, 81 02 01)', async () => {
+  const { PROFILES } = await import('../src/profiles.js');
+  const prof = PROFILES.find((p) => p.id === 'waves-eventplayer-mk2');
+  const frames = [];
+  const srv = net.createServer((s) => s.on('data', (d) => frames.push(d.toString('hex'))));
+  const port = await listen(srv);
+  const g = new Generic({ host: '127.0.0.1', port, options: { ...prof.options, probe: false } });
+  await g.input(278);      // dossier 278 → banque 2, reste 22
+  await g.volume(22);      // 22 % de 64 = 14 → 0E
+  await g.resume();        // lecture
+  await g.pause();         // stop
+  await g.input(5);        // banque 0
+  await g.input(900);      // banque 7
+  await g.command('next_folder');
+  assert.deepEqual(frames, ['812116', '81030e', '810201', '810202', '810105', '817104', '810206']);
+  srv.close();
+});
+
+test('modèles : chaque modèle a un type connu et des commandes bien formées', async () => {
+  const { PROFILES } = await import('../src/profiles.js');
+  const { TYPES, capsOf } = await import('../src/drivers/index.js');
+  for (const p of PROFILES) {
+    assert.ok(TYPES[p.type], p.id);
+    assert.ok(['documente', 'a-valider', 'a-completer'].includes(p.status), p.id);
+    assert.ok(p.note && p.label && p.brand, p.id);
+    JSON.parse(JSON.stringify(p.options));
+    for (const [k, c] of Object.entries(p.options.commands || {})) assert.ok(c.proto && (c.hex || c.payload !== undefined || c.url), `${p.id}/${k}`);
+  }
+  const tes = PROFILES.find((p) => p.id === 'biamp-tesira');
+  let got = '';
+  const srv = net.createServer((s) => s.on('data', (d) => { got += d; }));
+  const port = await listen(srv);
+  const g = new Generic({ host: '127.0.0.1', port, options: { ...tes.options, probe: false } });
+  await g.volume(50); await g.mute(true);
+  assert.equal(got, 'Level1 set level 1 -30\nLevel1 set mute 1 true\n');
+  assert.ok(capsOf({ type: 'generic', options: PROFILES.find((p) => p.id === 'waves-eventplayer-mk2').options }).includes('pause'));
+  srv.close();
+});
+
+test('LG : coupure d\'image (kd) et verrouillage télécommande (km)', async () => {
+  const seen = [];
+  const srv = net.createServer((s) => s.on('data', (d) => { const t = d.toString().trim(); seen.push(t); s.write(`${t[1]} 00 OK${t.slice(-2)}x\r`); }));
+  const port = await listen(srv);
+  const lg = new LGDisplay({ host: '127.0.0.1', port, options: { setId: 0 } });
+  await lg.command('screenMute', 'on'); await lg.command('remoteLock', 'off');
+  assert.deepEqual(seen, ['kd 00 01', 'km 00 00']);
+  await assert.rejects(lg.command('nope'), /inconnue/);
+  srv.close();
+});

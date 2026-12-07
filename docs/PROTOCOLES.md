@@ -78,3 +78,21 @@ Selon le modèle : TCP, UDP ou HTTP. Même type « commandes libres », chaînes
 5. Couper puis rétablir le courant de la machine Cadence en pleine journée : l'ouverture est rejouée, sans intervention.
 6. Couper la connexion internet : rien ne doit changer (Cadence n'en utilise aucune).
 7. Multiprise : armer le planning de secours, arrêter Cadence, vérifier que les prises suivent bien l'horaire.
+
+## Modèles prêts à l'emploi (Administration → Appareils → « Modèle »)
+
+Chaque modèle pré-remplit le type, le port et les commandes ; trois niveaux de confiance :
+✅ documenté (trames reprises d'un manuel constructeur) · 🟡 syntaxe connue, à valider sur l'appareil · ⚠️ à compléter avec le manuel.
+
+| Modèle | Statut | Source / remarque |
+|---|---|---|
+| Projecteurs PJLink (Epson, Panasonic, NEC, Sony, Optoma, Barco, Christie, BenQ…) | ✅ | Norme PJLink classe 1/2 |
+| Samsung MDC | ✅ | Protocole MDC, port 1515 |
+| LG professionnel (UH, UL, US, SM, SH, SE, LS, WS…) | 🟡 | Commandes `ka kf ke xb` + `kd` (image coupée) et `km` (verrouillage) ; Set ID 0-99 ; port TCP 9761 non confirmé par une source publique, à valider |
+| Waves System EventPlayer mkII / MicroPlayer | ✅ | Manuel ID-AL « Protocole de la liaison série RS232 » : trame 3 octets `81 02 01` (lecture), `81 02 02` (stop), `81 03 vv` (volume 0-64), `81 b1 rr` (dossier 0-999). Via convertisseur RS-232 ↔ Ethernet. Pas de pause ni de mute dédiés |
+| Waves System EVP380 / VP330 / VP320 | ⚠️ | Serveur TCP/IP, API REST et PJLink annoncés, mais syntaxe non publiée : demander le manuel de programmation à Waves System |
+| BrightSign | 🟡 | DWS (digest) pour le redémarrage ; messages UDP définis dans la présentation |
+| Biamp Tesira (TTP) | 🟡 | `Level1 set level 1 -20` / `set mute 1 true` ; à confirmer sur le projet Tesira (nom d'instance, voie) |
+| Modèle vierge | ⚠️ | Texte ou hexadécimal, jetons `{value}` `{hex}` `{host}` + variables `vars` |
+
+Non couverts (à ajouter sur demande, avec le modèle exact et son manuel) : Q-SYS, Extron, Yamaha, QSC, Crestron, lecteurs Waves System récents.

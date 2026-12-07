@@ -43,7 +43,7 @@ HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **c
 ## Essayer (sans matériel)
 
 ```bash
-npm test                   # 39 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
+npm test                   # 42 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
 npm run demo               # appareils simulés, scènes et calendrier d'exemple (compte admin / demo-cadence)
 ```
 

@@ -5,6 +5,8 @@ import { openTcp, tcpProbe, udpSend, sleep, clamp } from '../util.js';
  * options.commands = { power_on, power_off, volume, mute_on, mute_off, pause, resume, input, <autres> }
  * chaque commande : { proto:'tcp'|'udp'|'http', payload:"texte", hex:"AA 11 …", url, method, headers, body, port }
  * « {value} » est remplacé par la valeur (volume : mise à l'échelle par options.volumeMap {min,max}).
+ * Autres jetons : {host}, {hex} (valeur en hexadécimal sur 2 chiffres), {bank} / {rest} (numéro de dossier 0-999 découpé en
+ * banques de 128, protocole Waves System), et toute variable de options.vars (ex. {address}, {instance}, {channel}).
  * options.probe : { proto:'tcp', port } pour savoir si l'appareil répond ; false pour désactiver.
  */
 export class Generic {
@@ -15,7 +17,14 @@ export class Generic {
   async #send(name, value) {
     const c = this.o.commands?.[name];
     if (!c) throw new Error(`commande « ${name} » non configurée`);
-    const sub = (s) => String(s).replaceAll('{value}', value ?? '').replaceAll('{host}', this.def.host);
+    const n = Number(value);
+    const toks = { ...(this.o.vars || {}), value: value ?? '', host: this.def.host };
+    if (Number.isFinite(n)) {
+      toks.hex = Math.round(n).toString(16).padStart(2, '0');
+      toks.bank = ((Math.floor(n / 128) << 4) | 1).toString(16).padStart(2, '0');
+      toks.rest = (Math.round(n) % 128).toString(16).padStart(2, '0');
+    }
+    const sub = (s) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in toks ? toks[k] : m));
     const proto = c.proto || 'tcp', port = c.port || this.def.port;
     if (proto === 'http') {
       const r = await fetch(sub(c.url), { method: c.method || 'GET', headers: c.headers, body: c.body ? sub(c.body) : undefined, signal: AbortSignal.timeout(4000) });

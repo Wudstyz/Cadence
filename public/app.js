@@ -247,11 +247,21 @@ const TEMPLATES = {
   sim: { transitionSec: 10, watts: 100 },
 };
 async function adminDevices(body) {
-  const [types, devs] = await Promise.all([api('GET', '/api/admin/types'), api('GET', '/api/admin/devices')]);
+  const [types, devs, profiles] = await Promise.all([api('GET', '/api/admin/types'), api('GET', '/api/admin/devices'), api('GET', '/api/admin/profiles')]);
   const f = { id: h('input', { type: 'text', placeholder: 'ex. pj-salle1' }), name: h('input', { type: 'text' }), type: h('select', {}, Object.entries(types).map(([k, v]) => h('option', { value: k }, v.label))), zone: h('input', { type: 'text', placeholder: 'ex. Salle 1' }), host: h('input', { type: 'text', placeholder: 'Adresse IP' }), port: h('input', { type: 'number', placeholder: 'défaut du type' }), options: h('textarea', {}) };
   let editing = null;
   const tpl = () => { f.options.value = JSON.stringify(TEMPLATES[f.type.value] || {}, null, 2); f.port.placeholder = types[f.type.value].port || ''; };
-  f.type.addEventListener('change', tpl); tpl();
+  const STATUS = { documente: '✅ documenté (manuel constructeur)', 'a-valider': '🟡 syntaxe connue, à valider sur l\'appareil', 'a-completer': '⚠️ à compléter avec le manuel' };
+  const noteEl = h('div', { class: 'dim small' });
+  const model = h('select', {}, [h('option', { value: '' }, '— choisir un modèle (facultatif) —'), ...profiles.map((p) => h('option', { value: p.id }, `${p.brand.split(' (')[0]} · ${p.label}`))]);
+  model.addEventListener('change', () => {
+    const p = profiles.find((x) => x.id === model.value);
+    if (!p) { noteEl.textContent = ''; return; }
+    f.type.value = p.type; f.options.value = JSON.stringify(p.options, null, 2); f.port.placeholder = p.port || types[p.type].port || '';
+    if (p.port) f.port.value = p.port;
+    noteEl.textContent = `${STATUS[p.status]} — ${p.note}`;
+  });
+  f.type.addEventListener('change', () => { tpl(); model.value = ''; noteEl.textContent = ''; }); tpl();
   const fill = (d) => { editing = d.id; f.id.value = d.id; f.id.disabled = true; f.name.value = d.name; f.type.value = d.type; f.zone.value = d.zone; f.host.value = d.host; f.port.value = d.port || ''; f.options.value = JSON.stringify(d.options, null, 2); f.options.scrollIntoView?.(); };
   const save = async () => {
     try {
@@ -263,7 +273,7 @@ async function adminDevices(body) {
   body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Appareils déclarés'), h('table', {}, h('tbody', {}, devs.map((d) => h('tr', { style: d.enabled ? '' : 'opacity:.6' }, h('td', {}, h('strong', {}, d.name), h('div', { class: 'dim small' }, `${d.id} · ${types[d.type]?.label || d.type}`)), h('td', {}, d.zone), h('td', {}, d.host),
     h('td', {}, h('label', { class: 'row', style: 'gap:6px' }, h('input', { type: 'checkbox', checked: !!d.enabled, onchange: async (e) => { await act(() => api('POST', `/api/admin/devices/${d.id}/enabled`, { enabled: e.target.checked }), e.target.checked ? 'Matériel présent' : 'Matériel absent'); adminTab = 'devices'; renderView(); } }), h('span', { class: d.enabled ? '' : 'dim' }, d.enabled ? 'Présent' : 'Absent'))),
     h('td', {}, h('button', { class: 'btn sm', onclick: async () => { const r = await api('POST', `/api/admin/devices/${d.id}/test`).catch((e) => ({ ok: false, error: e.message })); toast(r.ok ? `${d.name} répond (${r.ms} ms) · ${POWER[r.state.power] || r.state.power}` : `${d.name} : ${r.error}`, !r.ok); } }, 'Tester'), ' ', h('button', { class: 'btn sm', onclick: () => fill(d) }, 'Modifier'), ' ', h('button', { class: 'btn sm danger', onclick: async () => { if (confirm(`Supprimer « ${d.name} » ?`)) { await act(() => api('DELETE', `/api/admin/devices/${d.id}`)); adminTab = 'devices'; renderView(); } } }, 'Supprimer'))))))),
-    h('div', { class: 'card' }, h('h2', {}, 'Ajouter / modifier'), h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Identifiant'), f.id), h('label', { class: 'f' }, h('span', {}, 'Nom affiché'), f.name), h('label', { class: 'f' }, h('span', {}, 'Type'), f.type), h('label', { class: 'f' }, h('span', {}, 'Zone'), f.zone), h('label', { class: 'f' }, h('span', {}, 'Adresse'), f.host), h('label', { class: 'f' }, h('span', {}, 'Port'), f.port)),
+    h('div', { class: 'card' }, h('h2', {}, 'Ajouter / modifier'), h('label', { class: 'f' }, h('span', {}, 'Modèle prêt à l\'emploi'), model), noteEl, h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Identifiant'), f.id), h('label', { class: 'f' }, h('span', {}, 'Nom affiché'), f.name), h('label', { class: 'f' }, h('span', {}, 'Type'), f.type), h('label', { class: 'f' }, h('span', {}, 'Zone'), f.zone), h('label', { class: 'f' }, h('span', {}, 'Adresse'), f.host), h('label', { class: 'f' }, h('span', {}, 'Port'), f.port)),
       h('label', { class: 'f' }, h('span', {}, 'Options (JSON) — watts / standbyWatts pour la consommation estimée, meter pour rattacher une prise NETIO'), f.options),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: save }, 'Enregistrer'), h('button', { class: 'btn', onclick: () => { adminTab = 'devices'; renderView(); } }, 'Nouveau / vider'))));
 }
