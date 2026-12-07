@@ -24,6 +24,9 @@ export function makeDriver(def) {
   if (!t) throw new Error(`type d'appareil inconnu : ${def.type}`);
   return new t.cls(def);
 }
+/** Commandes d'un appareil simulé selon le matériel imité (options.simulates) ; sans précision : toutes. */
+const SIM_CAPS = { power: ['power'], pc: ['power'], projector: ['power', 'mute', 'input'], screen: ['power', 'volume', 'mute', 'input'],
+  video: ['power', 'pause', 'resume', 'volume', 'mute'], audio: ['power', 'pause', 'resume', 'volume', 'mute'], amp: ['power', 'volume', 'mute'] };
 export const capsOf = (def) => {
   const t = TYPES[def.type];
   if (!t) return [];
@@ -33,6 +36,7 @@ export const capsOf = (def) => {
     caps = caps.filter((k) => ({ power: c.power_on || c.power_off, volume: c.volume, mute: c.mute_on || c.mute_off, pause: c.pause, resume: c.resume, input: c.input, command: true })[k]);
     if (def.type === 'brightsign' && !caps.includes('command')) caps.push('command');
   }
+  if (def.type === 'sim' && SIM_CAPS[def.options?.simulates]) caps = SIM_CAPS[def.options.simulates];
   if (def.type === 'pc') caps = caps.filter((k) => k !== 'command' || def.options?.commands);
   return caps;
 };

@@ -121,7 +121,7 @@ Il rappelle chaque geste, étape par étape. Les boutons « Y aller » vous amè
 Onglet **Appareils**. Chaque ligne est un appareil, avec son état et ses boutons :
 
 - **Allumer**, **Éteindre** ;
-- le volume, la pause, selon l'appareil ;
+- le volume, le son coupé, la pause : seulement sur les appareils qui les ont (une multiprise n'a que Allumer et Éteindre) ;
 - **⟲ Redémarrer** : relance cet appareil seulement, sans toucher aux autres. Utile quand un écran ou un PC est bloqué.
 
 ![L'onglet Appareils : une ligne par appareil.](captures/03-appareils.jpg){width=16cm}
@@ -298,16 +298,16 @@ Cadence ne peut pas écrire les horaires dans la multiprise à distance ; elle p
 
 | Réglage | Rôle |
 |------------------------------|----------------------------------------------------------------------|
-| Nom du site | Affiché en haut et dans les rapports. |
-| Allumer N min avant l'ouverture | 30 par défaut. |
-| Éteindre N min après la fermeture | 10 par défaut. |
-| Scènes d'ouverture et de fermeture | Celles lancées par le planning. |
-| Filet de sécurité | Heure à laquelle tout est éteint si on a oublié (23 h 45). |
-| Durée d'une session | 12 heures. |
-| Garder le journal en ligne | 12 mois ; au-delà, archivage en CSV. |
-| Niveaux sonores | Valeurs de Muet, Bas, Normal, Fort, de 0 à 100 (saisie en texte technique). |
-| Adresses autorisées | Pour limiter l'accès au VPN et aux tablettes. |
-| Planning automatique actif | Décochez pour tout faire à la main. |
+| Nom de l'exposition | Affiché en haut et dans les rapports. |
+| Allumer combien de minutes avant l'ouverture ? | 30 par défaut. |
+| Éteindre combien de minutes après la fermeture ? | 10 par défaut. |
+| Scène lancée à l'ouverture, à la fermeture | À choisir dans un menu parmi vos scènes. |
+| Tout éteindre d'office à | Sécurité si on a oublié de fermer (23 h 45). |
+| Rester connecté combien d'heures ? | 12 heures. |
+| Garder le journal combien de mois ? | 12 mois ; au-delà, archivage en CSV. |
+| Réseaux autorisés à se connecter | Pour limiter l'accès au VPN et aux tablettes. |
+| Niveaux sonores | Un curseur par niveau (Muet, Bas, Normal, Fort) ; on peut en ajouter ou en supprimer. |
+| Allumer et éteindre automatiquement | Décochez pour tout faire à la main. |
 
 ## 4.10 Sauvegarder et changer d'exposition
 

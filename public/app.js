@@ -223,7 +223,8 @@ function typeCommands(d, send) {
     h('button', { class: 'btn sm', title: 'Réarme le planning interne de la multiprise (calendrier de secours)', onclick: () => send('command', 'backupOn') }, '🛟 Secours : armer'),
     h('button', { class: 'btn sm', onclick: () => send('command', 'backupOff') }, 'Désarmer')];
   if (d.type === 'brightsign') return [h('button', { class: 'btn sm', onclick: () => confirm('Redémarrer ce lecteur ?') && send('command', 'reboot') }, '↻ Redémarrer')];
-  return [h('button', { class: 'btn sm', title: 'Envoie la commande « restartApp » configurée pour cet appareil', onclick: () => confirm('Relancer l\'application sur cet appareil ?') && send('command', 'restartApp') }, '↻ Relancer l\'appli')];
+  if (!(d.commands || []).includes('restartApp')) return [];
+  return [h('button', { class: 'btn sm', title: 'Relance l\'application qui tourne sur cet appareil', onclick: () => confirm('Relancer l\'application sur cet appareil ?') && send('command', 'restartApp') }, '↻ Relancer l\'appli')];
 }
 
 // ───────────── calendrier ─────────────
@@ -472,7 +473,7 @@ async function adminDevices(body) {
   const kd = (d) => ({ ...d, icon: d.options?.icon });
   body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, '🎛️ Vos appareils'), h('div', { class: 'help' }, 'Cochez « Présent » pour les appareils réellement installés en ce moment. Un appareil absent est gardé en mémoire mais ignoré : aucune commande, aucune alerte.'),
     devs.length ? devs.map((d) => h('div', { class: 'dev', style: d.enabled ? '' : 'opacity:.55' }, kindIcon(kd(d), true),
-      h('div', {}, h('div', { class: 'nm' }, d.name), h('div', { class: 'dim small' }, `${d.zone || 'Sans zone'} · ${d.host || 'pas d\'adresse'}`)),
+      h('div', {}, h('div', { class: 'nm' }, d.name), h('div', { class: 'dim small' }, `${d.zone || 'Sans zone'} · ${d.type === 'sim' ? 'appareil simulé (démonstration)' : d.host || 'adresse à renseigner'}`)),
       h('div', { class: 'acts' }, h('label', { class: 'row', style: 'gap:6px;min-width:110px' }, h('input', { type: 'checkbox', checked: !!d.enabled, onchange: async (e) => { await act(() => api('POST', `/api/admin/devices/${d.id}/enabled`, { enabled: e.target.checked }), e.target.checked ? 'Appareil présent' : 'Appareil absent'); adminTab = 'devices'; renderView(); } }), h('span', {}, d.enabled ? 'Présent' : 'Absent')),
         h('button', { class: 'btn sm blue', title: 'Vérifie que l\'appareil répond', onclick: async () => { const r = await api('POST', `/api/admin/devices/${d.id}/test`).catch((e) => ({ ok: false, error: e.message })); toast(r.ok ? `✅ ${d.name} répond (${r.ms} ms) · ${POWER[r.state.power] || r.state.power}` : `❌ ${d.name} ne répond pas : ${r.error}`, !r.ok); } }, 'Tester'),
         h('button', { class: 'btn sm', onclick: () => fill(d) }, 'Modifier'), h('button', { class: 'btn sm danger', onclick: async () => { if (confirm(`Supprimer « ${d.name} » ?`)) { await act(() => api('DELETE', `/api/admin/devices/${d.id}`)); adminTab = 'devices'; renderView(); } } }, 'Supprimer')))) : h('div', { class: 'dim' }, 'Aucun appareil pour le moment. Ajoutez le premier ci-dessous.')),
@@ -571,18 +572,28 @@ async function adminUsers(body) {
 }
 async function adminSettings(body) {
   const s = await api('GET', '/api/admin/settings');
-  const f = { siteName: h('input', { type: 'text', value: s.siteName }), openLeadMin: h('input', { type: 'number', value: s.openLeadMin }), closeLagMin: h('input', { type: 'number', value: s.closeLagMin }), openScene: h('input', { type: 'text', value: s.openScene }), closeScene: h('input', { type: 'text', value: s.closeScene }),
+  const sceneSel = (cur) => h('select', {}, [...S.scenes.map((x) => [x.id, `${x.icon || '▶'} ${x.name}`]), ...(S.scenes.some((x) => x.id === cur) ? [] : [[cur, `${cur} (introuvable)`]])].map(([v, l]) => h('option', { value: v, selected: v === cur }, l)));
+  let presets = Object.entries(s.volumePresets || {});
+  const presetsEl = h('div');
+  const drawPresets = () => presetsEl.replaceChildren(...presets.map((pr, i) => h('div', { class: 'row', style: 'gap:8px;margin-bottom:6px;flex-wrap:nowrap' },
+    h('input', { type: 'text', value: pr[0], placeholder: 'Nom, ex. Normal', 'aria-label': 'Nom du niveau', style: 'max-width:180px', onchange: (e) => { pr[0] = e.target.value.trim(); } }),
+    h('input', { type: 'range', min: 0, max: 100, value: pr[1], 'aria-label': `Volume du niveau ${pr[0]}`, style: 'flex:1', oninput: (e) => { pr[1] = +e.target.value; e.target.nextSibling.textContent = `${pr[1]} %`; } }), h('span', { style: 'min-width:52px;text-align:right;font-weight:700' }, `${pr[1]} %`),
+    h('button', { class: 'btn sm danger', title: 'Supprimer ce niveau', onclick: () => { presets.splice(i, 1); drawPresets(); } }, '✕'))),
+    h('button', { class: 'btn sm blue', onclick: () => { presets.push(['', 50]); drawPresets(); } }, '＋ Ajouter un niveau'));
+  drawPresets();
+  const f = { siteName: h('input', { type: 'text', value: s.siteName }), openLeadMin: h('input', { type: 'number', value: s.openLeadMin }), closeLagMin: h('input', { type: 'number', value: s.closeLagMin }), openScene: sceneSel(s.openScene), closeScene: sceneSel(s.closeScene),
     safetyCloseTime: h('input', { type: 'time', value: s.safetyCloseTime || '' }), autoEnabled: h('input', { type: 'checkbox', checked: s.autoEnabled }), sessionHours: h('input', { type: 'number', value: s.sessionHours }), journalKeepMonths: h('input', { type: 'number', min: 0, value: s.journalKeepMonths }),
-    volumePresets: h('input', { type: 'text', value: JSON.stringify(s.volumePresets) }), allowedCidrs: h('input', { type: 'text', value: (s.allowedCidrs || []).join(', '), placeholder: 'ex. 10.8.0.0/24, 192.168.1.0/24 (vide = tout le réseau)' }) };
+    allowedCidrs: h('input', { type: 'text', value: (s.allowedCidrs || []).join(', '), placeholder: 'ex. 10.8.0.0/24, 192.168.1.0/24 (vide = tout le réseau)' }) };
   const save = () => act(() => api('PUT', '/api/admin/settings', {
     siteName: f.siteName.value, openLeadMin: +f.openLeadMin.value, closeLagMin: +f.closeLagMin.value, openScene: f.openScene.value, closeScene: f.closeScene.value, safetyCloseTime: f.safetyCloseTime.value || null,
-    autoEnabled: f.autoEnabled.checked, sessionHours: +f.sessionHours.value, journalKeepMonths: +f.journalKeepMonths.value, volumePresets: JSON.parse(f.volumePresets.value || '{}'), allowedCidrs: f.allowedCidrs.value.split(',').map((x) => x.trim()).filter(Boolean),
+    autoEnabled: f.autoEnabled.checked, sessionHours: +f.sessionHours.value, journalKeepMonths: +f.journalKeepMonths.value, volumePresets: Object.fromEntries(presets.filter((x) => x[0])), allowedCidrs: f.allowedCidrs.value.split(',').map((x) => x.trim()).filter(Boolean),
   }), 'Réglages enregistrés');
   body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Réglages généraux'), h('div', { class: 'form' },
-    h('label', { class: 'f' }, h('span', {}, 'Nom de l\'exposition'), f.siteName), h('label', { class: 'f' }, h('span', {}, 'Allumer N min avant l\'ouverture'), f.openLeadMin), h('label', { class: 'f' }, h('span', {}, 'Éteindre N min après la fermeture'), f.closeLagMin),
-    h('label', { class: 'f' }, h('span', {}, 'Scène d\'ouverture (identifiant)'), f.openScene), h('label', { class: 'f' }, h('span', {}, 'Scène de fermeture (identifiant)'), f.closeScene), h('label', { class: 'f' }, h('span', {}, 'Filet de sécurité (tout éteindre si oublié, à)'), f.safetyCloseTime),
-    h('label', { class: 'f' }, h('span', {}, 'Durée d\'une session (heures)'), f.sessionHours), h('label', { class: 'f' }, h('span', {}, 'Garder le journal en ligne (mois, 0 = toujours)'), f.journalKeepMonths), h('label', { class: 'f' }, h('span', {}, 'Niveaux sonores (JSON, 0–100)'), f.volumePresets), h('label', { class: 'f' }, h('span', {}, 'Adresses autorisées (VPN, tablettes)'), f.allowedCidrs)),
-    h('label', { class: 'row', style: 'margin:8px 0 14px' }, f.autoEnabled, 'Planning automatique actif'), h('button', { class: 'btn primary', onclick: () => save().catch((e) => toast(e.message, true)) }, 'Enregistrer')),
+    h('label', { class: 'f' }, h('span', {}, 'Nom de l\'exposition'), f.siteName), h('label', { class: 'f' }, h('span', {}, 'Allumer combien de minutes avant l\'ouverture ?'), f.openLeadMin), h('label', { class: 'f' }, h('span', {}, 'Éteindre combien de minutes après la fermeture ?'), f.closeLagMin),
+    h('label', { class: 'f' }, h('span', {}, 'Scène lancée à l\'ouverture'), f.openScene), h('label', { class: 'f' }, h('span', {}, 'Scène lancée à la fermeture'), f.closeScene), h('label', { class: 'f' }, h('span', {}, 'Tout éteindre d\'office à (sécurité si on a oublié)'), f.safetyCloseTime),
+    h('label', { class: 'f' }, h('span', {}, 'Rester connecté combien d\'heures ?'), f.sessionHours), h('label', { class: 'f' }, h('span', {}, 'Garder le journal combien de mois ? (0 = toujours)'), f.journalKeepMonths), h('label', { class: 'f' }, h('span', {}, 'Réseaux autorisés à se connecter (vide = tous)'), f.allowedCidrs)),
+    h('h3', {}, 'Niveaux sonores'), h('div', { class: 'help' }, 'Ce sont les boutons de volume de l\'Accueil. Glissez le curseur : 0 % coupe le son, 100 % est le maximum.'), presetsEl,
+    h('label', { class: 'row', style: 'margin:14px 0' }, f.autoEnabled, 'Allumer et éteindre automatiquement selon le calendrier'), h('button', { class: 'btn primary', onclick: () => save().catch((e) => toast(e.message, true)) }, 'Enregistrer')),
     certCard(),
     h('div', { class: 'card' }, h('h2', {}, 'Configuration d\'exposition'), h('div', { class: 'dim small', style: 'margin-bottom:10px' }, 'Exportez appareils, scènes, calendrier et réglages pour les retrouver à la prochaine exposition ; les comptes et le journal ne sont pas inclus.'),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '/api/admin/config' }, 'Exporter'),

@@ -52,14 +52,14 @@ switch (cmd) {
   case 'seed-demo': {
     const dev = db.prepare('INSERT OR REPLACE INTO devices(id,name,type,zone,host,port,options,sort) VALUES(?,?,?,?,?,?,?,?)');
     const sim = (id, name, zone, o, s) => dev.run(id, name, 'sim', zone, '', null, JSON.stringify(o), s);
-    sim('multiprise', 'Multiprise régie', 'Technique', { transitionSec: 3, watts: 5, measure: true }, 1);
-    sim('pc-1', 'PC salle 1', 'Salle 1', { transitionSec: 15, watts: 90, standbyWatts: 1 }, 2);
-    sim('lecteur-1', 'Lecteur BrightSign salle 1', 'Salle 1', { transitionSec: 5, watts: 15 }, 3);
-    sim('ampli-1', 'Ampli salle 1', 'Salle 1', { transitionSec: 2, watts: 60, standbyWatts: 2 }, 4);
-    sim('pj-1', 'Projecteur salle 1', 'Salle 1', { transitionSec: 30, watts: 300, standbyWatts: 0.5 }, 5);
-    sim('pj-2', 'Projecteur salle 2', 'Salle 2', { transitionSec: 30, watts: 300, standbyWatts: 0.5 }, 6);
-    sim('ecran-2', 'Écran salle 2', 'Salle 2', { transitionSec: 4, watts: 140, standbyWatts: 0.5, volumePresets: { Bas: 15, Normal: 30, Fort: 50, Muet: 0 } }, 7);
-    sim('ecran-0', 'Écran d\'accueil', 'Accueil', { transitionSec: 4, watts: 120, standbyWatts: 0.5 }, 8);
+    sim('multiprise', 'Multiprise régie', 'Technique', { simulates: 'power', transitionSec: 3, watts: 5, measure: true }, 1);
+    sim('pc-1', 'PC salle 1', 'Salle 1', { simulates: 'pc', transitionSec: 15, watts: 90, standbyWatts: 1 }, 2);
+    sim('lecteur-1', 'Lecteur BrightSign salle 1', 'Salle 1', { simulates: 'video', transitionSec: 5, watts: 15 }, 3);
+    sim('ampli-1', 'Ampli salle 1', 'Salle 1', { simulates: 'amp', transitionSec: 2, watts: 60, standbyWatts: 2 }, 4);
+    sim('pj-1', 'Projecteur salle 1', 'Salle 1', { simulates: 'projector', transitionSec: 30, watts: 300, standbyWatts: 0.5 }, 5);
+    sim('pj-2', 'Projecteur salle 2', 'Salle 2', { simulates: 'projector', transitionSec: 30, watts: 300, standbyWatts: 0.5 }, 6);
+    sim('ecran-2', 'Écran salle 2', 'Salle 2', { simulates: 'screen', transitionSec: 4, watts: 140, standbyWatts: 0.5, volumePresets: { Bas: 15, Normal: 30, Fort: 50, Muet: 0 } }, 7);
+    sim('ecran-0', 'Écran d\'accueil', 'Accueil', { simulates: 'screen', transitionSec: 4, watts: 120, standbyWatts: 0.5 }, 8);
     const D = (id) => ({ device: id });
     const sc = db.prepare('INSERT OR REPLACE INTO scenes(id,name,kind,min_role,steps,sort,icon) VALUES(?,?,?,?,?,?,?)');
     sc.run('ouverture', 'Ouvrir', 'open', 'agent', JSON.stringify([
