@@ -4,7 +4,7 @@ title-meta: "Cadence — Présentation"
 author-meta: "Prestacom Audiovisuel"
 ---
 
-![](sources/bandeaux/presentation.png){width=16.5cm}
+![](bandeaux/presentation.png)
 
 # Cadence en une phrase
 

@@ -4,7 +4,7 @@ title-meta: "Cadence — Guide complet"
 author-meta: "Prestacom Audiovisuel"
 ---
 
-![](sources/bandeaux/guide-complet.png){width=16.5cm}
+![](bandeaux/guide-complet.png)
 
 # Avant de commencer
 
@@ -40,7 +40,7 @@ Cadence est un logiciel propriétaire de Prestacom Audiovisuel.
 
 Vous n'avez pas d'identifiant à saisir : le code suffit.
 
-![Le clavier de connexion : deux chiffres saisis, les chiffres ont changé de place.](captures/01-connexion.jpg){width=16cm}
+![Le clavier de connexion : deux chiffres saisis, les chiffres ont changé de place.](../captures/01-connexion.jpg)
 
 
 ## 1.3 En cas d'erreur
@@ -64,7 +64,7 @@ De haut en bas :
 - **Son et vidéos** : le volume et la pause.
 - **Les salles** : une carte par salle, avec ses appareils et leur état.
 
-![L'accueil : bandeau, grands boutons, son et vidéos, salles. Ici, les appareils ont été allumés à la main un jour de fermeture.](captures/02-accueil.jpg){width=16cm}
+![L'accueil : bandeau, grands boutons, son et vidéos, salles. Ici, les appareils ont été allumés à la main un jour de fermeture.](../captures/02-accueil.jpg)
 
 
 ## 2.2 Ouvrir l'exposition
@@ -104,14 +104,14 @@ Un bandeau rouge en haut de l'accueil signale un problème en cours.
 
 L'onglet **Calendrier** montre les trois prochaines semaines : jours ouverts, horaires, fermetures.
 
-![Le calendrier des trois prochaines semaines.](captures/04-calendrier.jpg){width=16cm}
+![Le calendrier des trois prochaines semaines.](../captures/04-calendrier.jpg)
 
 
 ## 2.8 L'onglet Aide
 
 Il rappelle chaque geste, étape par étape. Les boutons « Y aller » vous amènent au bon écran.
 
-![L'onglet Aide.](captures/07-aide.jpg){width=16cm}
+![L'onglet Aide.](../captures/07-aide.jpg)
 
 
 # Partie 3 — Pour le régisseur
@@ -124,7 +124,7 @@ Onglet **Appareils**. Chaque ligne est un appareil, avec son état et ses bouton
 - le volume, le son coupé, la pause : seulement sur les appareils qui les ont (une multiprise n'a que Allumer et Éteindre) ;
 - **⟲ Redémarrer** : relance cet appareil seulement, sans toucher aux autres. Utile quand un écran ou un PC est bloqué.
 
-![L'onglet Appareils : une ligne par appareil.](captures/03-appareils.jpg){width=16cm}
+![L'onglet Appareils : une ligne par appareil.](../captures/03-appareils.jpg)
 
 
 ## 3.2 Commander une salle entière
@@ -180,7 +180,7 @@ Réglages → **Appareils** → « Ajouter un appareil ».
    - 🟡 commandes connues, à essayer sur votre appareil ;
    - ⚠️ à compléter avec le manuel.
 
-![Ajouter un appareil : la tuile choisie, puis le nom, la zone et l'adresse.](captures/09-ajouter-appareil.jpg){width=16cm}
+![Ajouter un appareil : la tuile choisie, puis le nom, la zone et l'adresse.](../captures/09-ajouter-appareil.jpg)
 
 2. **Où est-il ?** Donnez un nom (« Projecteur salle 1 »), la zone (la salle) et son adresse sur le réseau (IP).
 3. **Ses réglages.** Quelques champs en clair, selon l'appareil :
@@ -198,7 +198,7 @@ Réglages → **Appareils** → « Ajouter un appareil ».
 4. **Enregistrer l'appareil.**
 5. Dans la liste, touchez **Tester** : un message vert confirme que l'appareil répond.
 
-![La liste des appareils : Présent, Tester, Modifier, Supprimer.](captures/08-reglages-appareils.jpg){width=16cm}
+![La liste des appareils : Présent, Tester, Modifier, Supprimer.](../captures/08-reglages-appareils.jpg)
 
 
 « Réglages avancés » contient les commandes exactes envoyées à l'appareil. N'y touchez que si un modèle doit être complété avec son manuel.
@@ -222,7 +222,7 @@ Une scène est une suite d'actions lancée d'un seul bouton. Chaque étape se li
 
 Les flèches changent l'ordre ; la croix supprime l'étape. « Ajouter une attente » insère une pause seule.
 
-![La scène « Ouvrir » : chaque étape se lit de gauche à droite.](captures/10-scene.jpg){width=16cm}
+![La scène « Ouvrir » : chaque étape se lit de gauche à droite.](../captures/10-scene.jpg)
 
 
 Exemple d'ouverture : allumer la multiprise, attendre 10 secondes ; allumer le PC, attendre 20 secondes ; allumer les projecteurs avec 5 secondes d'écart.
@@ -238,7 +238,7 @@ Réglages → **Comptes** → « Ajouter une personne ».
 3. Laissez le code vide pour qu'il soit tiré au hasard, ou saisissez-en un.
 4. Touchez **Créer**. Le code s'affiche **une seule fois**, en grand. Communiquez-le à la personne.
 
-![Réglages → Comptes.](captures/11-comptes.jpg){width=16cm}
+![Réglages → Comptes.](../captures/11-comptes.jpg)
 
 
 Dans la liste, vous pouvez changer un profil, désactiver un compte, ou donner un **nouveau code**.
@@ -267,7 +267,7 @@ Réglages → **Alertes**.
 
 Un e-mail part quand un problème dure, puis un autre au retour à la normale. Sans internet, il faut un serveur de messagerie joignable sur le réseau du site.
 
-![Réglages → Alertes.](captures/13-alertes.jpg){width=16cm}
+![Réglages → Alertes.](../captures/13-alertes.jpg)
 
 
 ## 4.8 Calendrier de secours des multiprises
@@ -282,18 +282,18 @@ Si le poste Cadence tombe en panne, chaque multiprise NETIO peut allumer et éte
 
 Cadence ne peut pas écrire les horaires dans la multiprise à distance ; elle peut seulement les activer et les désactiver. Les exceptions datées n'y figurent pas.
 
-![Réglages → Secours : les horaires à recopier dans chaque multiprise.](captures/12-secours.jpg){width=16cm}
+![Réglages → Secours : les horaires à recopier dans chaque multiprise.](../captures/12-secours.jpg)
 
 
 ## 4.9 Semaine type et réglages généraux
 
 **La semaine type** se règle dans l'onglet Calendrier, en bas : pour chaque jour, cochez s'il est ouvert, puis saisissez l'heure d'ouverture et de fermeture. Pour fermer après minuit, saisissez 24:30 ou 26:00 (2 h le lendemain). Terminez par **Enregistrer**.
 
-![La semaine type, en bas de l'onglet Calendrier.](captures/05-semaine-type.jpg){width=16cm}
+![La semaine type, en bas de l'onglet Calendrier.](../captures/05-semaine-type.jpg)
 
 **Les réglages généraux** : Réglages → **Général**.
 
-![Réglages → Général.](captures/14-general.jpg){width=16cm}
+![Réglages → Général.](../captures/14-general.jpg)
 
 
 | Réglage | Rôle |
@@ -323,7 +323,7 @@ Exportez après chaque changement important.
 
 Onglet **Journal** : chaque action, avec la date, la personne, l'adresse et le résultat. Un champ de recherche filtre la liste. **Exporter CSV** télécharge le journal ; **Vérifier l'intégrité** contrôle qu'aucune ligne n'a été modifiée.
 
-![L'onglet Journal.](captures/06-journal.jpg){width=16cm}
+![L'onglet Journal.](../captures/06-journal.jpg)
 
 
 ## 4.12 Installer Cadence

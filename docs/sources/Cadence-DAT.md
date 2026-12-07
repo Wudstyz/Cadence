@@ -4,7 +4,7 @@ title-meta: "Cadence — Dossier d’architecture technique"
 author-meta: "Prestacom Audiovisuel"
 ---
 
-![](sources/bandeaux/DAT.png){width=16.5cm}
+![](bandeaux/DAT.png)
 
 # 1. Objet
 
@@ -20,18 +20,7 @@ Cadence est un **serveur unique**, installé sur une machine de la régie (le «
 - envoie des commandes au matériel audiovisuel par le réseau local ;
 - planifie, supervise, mesure et journalise.
 
-```
- Tablettes / navigateurs ─┐
- Application Mac ─────────┤  HTTPS 8443        ┌── Vidéoprojecteurs (PJLink)
- Bureau distant (VPN) ────┘                    ├── Écrans Samsung / LG
-            │                                  ├── PC (réveil réseau, SSH)
-            ▼                                  ├── Lecteurs Waves / BrightSign
-   ┌──────────────────┐   réseau local         ├── Amplis (Tesira, Q-SYS, Denon)
-   │  Poste Cadence   │ ───────────────────────┼── Multiprises NETIO
-   │  serveur Node 22 │                        └── Autres (TCP / UDP / HTTP)
-   │  base SQLite     │ ◄── « ping » des applications (HTTPS)
-   └──────────────────┘ ──► messagerie du site (SMTP, facultatif)
-```
+![Vue d'ensemble : qui parle à qui.](schemas/01-vue-ensemble.png)
 
 Principes directeurs :
 
@@ -43,6 +32,9 @@ Principes directeurs :
 # 3. Composants logiciels
 
 ## 3.1 Serveur (`src/`)
+
+![Les composants du serveur, par couche.](schemas/02-composants.png)
+
 
 | Module | Rôle |
 |------------------------------|----------------------------------------------------------------------|
@@ -95,6 +87,9 @@ Le certificat auto-signé est accepté une fois, par son empreinte, puis mémori
 | Reprise au démarrage | 5 s après le lancement | Rejoue ou rattrape l'ouverture selon l'heure. |
 
 # 4. Flux réseau
+
+![Les flux réseau et leurs ports par défaut.](schemas/03-flux-reseau.png)
+
 
 ## 4.1 Flux entrants vers le poste Cadence
 
@@ -152,6 +147,9 @@ La bibliothèque de modèles (`profiles.js`) classe chaque modèle : **document�
 
 ## 6.1 Base de données
 
+![Les tables de la base.](schemas/08-donnees.png)
+
+
 Fichier `cadence.db` (SQLite, mode WAL, synchronisation normale) dans le dossier de données.
 
 | Table | Contenu |
@@ -182,6 +180,9 @@ La configuration complète (appareils, scènes, calendrier, réglages) s'exporte
 
 ## 7.1 Authentification
 
+![La connexion par code : les chiffres ne circulent jamais sur le réseau.](schemas/04-connexion.png)
+
+
 - **Code à 6 chiffres** par personne. Le code identifie le compte et son profil.
 - Codes stockés **hachés** (scrypt) ; un index chiffré (HMAC) garantit l'unicité sans conserver le code.
 - Codes trop simples refusés (chiffres identiques, suites).
@@ -211,6 +212,13 @@ HTTPS avec certificat auto-signé (RSA 2048, valable 800 jours, renouvelé autom
 Chaque action est inscrite au journal avec son auteur, sa date et son adresse. Chaque ligne contient le hachage de la précédente : une modification après coup est détectée par la vérification. L'archivage conserve une ancre pour que la chaîne reste vérifiable.
 
 # 8. Disponibilité et reprise
+
+![Une journée type.](schemas/06-journee-type.png)
+
+![La reprise après une coupure de courant.](schemas/07-reprise.png)
+
+![La supervision : du contrôle à l'alerte.](schemas/05-supervision.png)
+
 
 | Situation | Comportement |
 |------------------------------|----------------------------------------------------------------------|

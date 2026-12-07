@@ -14,6 +14,23 @@
 
 Cadence pilote l'installation audiovisuelle d'un musée ou d'une exposition : **vidéoprojecteurs, écrans, PC, lecteurs, amplis, multiprises**. Elle suit les horaires du musée, se commande d'une tablette ou de l'application Mac, peut être surveillée et réglée à distance, et tient **cinq mois sans internet**.
 
+## Aperçu
+
+| | |
+|---|---|
+| ![Accueil](docs/captures/02-accueil.jpg)<br>**Accueil** : Ouvrir, Fermer, le son, les salles | ![Connexion](docs/captures/01-connexion.jpg)<br>**Connexion** : code à 6 chiffres, clavier mélangé |
+| ![Appareils](docs/captures/03-appareils.jpg)<br>**Appareils** : chaque appareil, un par un | ![Ajouter un appareil](docs/captures/09-ajouter-appareil.jpg)<br>**Ajouter un appareil** : on choisit une tuile |
+| ![Scène](docs/captures/10-scene.jpg)<br>**Scènes** : chaque étape se lit comme une phrase | ![Aide](docs/captures/07-aide.jpg)<br>**Aide** : un guide pas à pas dans l'application |
+
+## Documentation
+
+| Document | Pour qui | Lire en ligne | Word |
+|---|---|---|---|
+| Guide complet, avec captures | Agent, régisseur, technicien | [lire](docs/sources/Cadence-guide-complet.md) | [docx](docs/Cadence-guide-complet.docx) |
+| Présentation | Découvrir Cadence | [lire](docs/sources/Cadence-presentation.md) | [docx](docs/Cadence-presentation.docx) |
+| Cahier des charges | Ce que l'application doit faire | [lire](docs/sources/Cadence-cahier-des-charges.md) | [docx](docs/Cadence-cahier-des-charges.docx) |
+| Dossier d'architecture technique, avec schémas | Installateur, administrateur réseau | [lire](docs/sources/Cadence-DAT.md) | [docx](docs/Cadence-DAT.docx) |
+
 ## Ce qu'elle fait
 
 - **Allume tout le matin, éteint tout le soir**, seule, selon le calendrier du musée : horaires par jour, fermeture hebdomadaire, nocturnes, exceptions datées (jours fériés, vacances, soirées spéciales). Les appareils démarrent un peu avant l'ouverture et s'éteignent un peu après la fermeture (réglable).

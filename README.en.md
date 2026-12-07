@@ -14,6 +14,23 @@
 
 Cadence runs the audiovisual installation of a museum or an exhibition: **projectors, displays, PCs, players, amplifiers, power strips**. It follows the museum's opening hours, is operated from a tablet or the Mac app, can be monitored and configured remotely, and keeps going for **five months without internet**.
 
+## Preview
+
+| | |
+|---|---|
+| ![Home](docs/captures/02-accueil.jpg)<br>**Home**: Open, Close, sound, rooms | ![Sign-in](docs/captures/01-connexion.jpg)<br>**Sign-in**: 6-digit code, shuffled keypad |
+| ![Devices](docs/captures/03-appareils.jpg)<br>**Devices**: each device, one by one | ![Add a device](docs/captures/09-ajouter-appareil.jpg)<br>**Add a device**: pick a tile |
+| ![Scene](docs/captures/10-scene.jpg)<br>**Scenes**: each step reads like a sentence | ![Help](docs/captures/07-aide.jpg)<br>**Help**: a step-by-step guide inside the app |
+
+## Documentation (in French)
+
+| Document | Read online | Word |
+|---|---|---|
+| Full guide, with screenshots | [read](docs/sources/Cadence-guide-complet.md) | [docx](docs/Cadence-guide-complet.docx) |
+| Presentation | [read](docs/sources/Cadence-presentation.md) | [docx](docs/Cadence-presentation.docx) |
+| Specifications | [read](docs/sources/Cadence-cahier-des-charges.md) | [docx](docs/Cadence-cahier-des-charges.docx) |
+| Technical architecture file, with diagrams | [read](docs/sources/Cadence-DAT.md) | [docx](docs/Cadence-DAT.docx) |
+
 ## What it does
 
 - **Everything on in the morning, everything off in the evening**, on its own, following the museum calendar: hours per weekday, weekly closing day, late openings, dated exceptions (holidays, special evenings). Devices start a little before opening and stop a little after closing (adjustable).

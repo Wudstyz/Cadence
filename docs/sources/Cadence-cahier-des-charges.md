@@ -4,7 +4,7 @@ title-meta: "Cadence — Cahier des charges"
 author-meta: "Prestacom Audiovisuel"
 ---
 
-![](sources/bandeaux/cahier-des-charges.png){width=16.5cm}
+![](bandeaux/cahier-des-charges.png)
 
 # 1. Objet du document
 
