@@ -1,10 +1,10 @@
 ---
-title: "Cadence — Guide complet"
-subtitle: "Utilisation pas à pas, pour chaque profil"
-author: "Prestacom Audiovisuel"
-date: "7 décembre 2026 — version 0.1.0"
 lang: fr
+title-meta: "Cadence — Guide complet"
+author-meta: "Prestacom Audiovisuel"
 ---
+
+![](sources/bandeaux/guide-complet.png){width=16.5cm}
 
 # Avant de commencer
 

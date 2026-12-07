@@ -1,10 +1,10 @@
 ---
-title: "Cadence — Dossier d'architecture technique"
-subtitle: "Régie audiovisuelle d'exposition"
-author: "Prestacom Audiovisuel"
-date: "7 décembre 2026 — version 0.1.0"
 lang: fr
+title-meta: "Cadence — Dossier d’architecture technique"
+author-meta: "Prestacom Audiovisuel"
 ---
+
+![](sources/bandeaux/DAT.png){width=16.5cm}
 
 # 1. Objet
 

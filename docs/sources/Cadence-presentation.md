@@ -1,10 +1,10 @@
 ---
-title: "Cadence — Présentation"
-subtitle: "La régie d'exposition qui tourne toute seule"
-author: "Prestacom Audiovisuel"
-date: "7 décembre 2026 — version 0.1.0"
 lang: fr
+title-meta: "Cadence — Présentation"
+author-meta: "Prestacom Audiovisuel"
 ---
+
+![](sources/bandeaux/presentation.png){width=16.5cm}
 
 # Cadence en une phrase
 

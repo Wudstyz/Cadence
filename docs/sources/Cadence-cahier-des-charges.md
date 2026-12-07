@@ -1,10 +1,10 @@
 ---
-title: "Cadence — Cahier des charges"
-subtitle: "Régie audiovisuelle d'exposition"
-author: "Prestacom Audiovisuel"
-date: "7 décembre 2026 — version 0.1.0"
 lang: fr
+title-meta: "Cadence — Cahier des charges"
+author-meta: "Prestacom Audiovisuel"
 ---
+
+![](sources/bandeaux/cahier-des-charges.png){width=16.5cm}
 
 # 1. Objet du document
 
@@ -52,101 +52,101 @@ Exigence générale : **toute personne doit pouvoir utiliser l'interface et comp
 
 # 5. Exigences fonctionnelles
 
-Chaque exigence porte un identifiant. La colonne « État » indique la situation à la version 0.1.0 : **Fait** (réalisé et vérifié par les tests automatiques ou à l'écran), **À valider sur site** (réalisé, mais jamais essayé sur le matériel réel), **Partiel**, **Non fait**.
+Chaque exigence porte un identifiant, repris lors de la recette. La priorité est **Indispensable** (l'application ne peut pas être livrée sans) ou **Souhaitée** (à réaliser si possible).
 
 ## 5.1 Pilotage du matériel
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-01 | Allumer et éteindre les vidéoprojecteurs (protocole PJLink). | À valider sur site |
-| F-02 | Allumer, éteindre et régler les écrans Samsung (MDC) et LG. | À valider sur site |
-| F-03 | Réveiller, arrêter et redémarrer les ordinateurs Windows, Linux et Mac. | À valider sur site |
-| F-04 | Commander les lecteurs audio et vidéo (Waves System, BrightSign) : lecture, pause, volume, dossier. | À valider sur site |
-| F-05 | Commander les multiprises NETIO prise par prise et lire leur comptage. | À valider sur site |
-| F-06 | Commander les amplificateurs et processeurs audio (Biamp Tesira, Q-SYS, Denon / Marantz). | À valider sur site |
-| F-07 | Commander tout autre appareil par commandes TCP, UDP ou HTTP décrites par le technicien. | Fait |
-| F-08 | Proposer une bibliothèque de modèles pré-remplis, avec leur niveau de fiabilité. | Fait |
-| F-09 | Autres marques d'amplis (Audac, Yamaha, Extron, Ecler, Crown, Powersoft). | Non fait |
+| F-01 | Allumer et éteindre les vidéoprojecteurs (protocole PJLink). | Indispensable |
+| F-02 | Allumer, éteindre et régler les écrans Samsung (MDC) et LG. | Indispensable |
+| F-03 | Réveiller, arrêter et redémarrer les ordinateurs Windows, Linux et Mac. | Indispensable |
+| F-04 | Commander les lecteurs audio et vidéo (Waves System, BrightSign) : lecture, pause, volume, dossier. | Indispensable |
+| F-05 | Commander les multiprises NETIO prise par prise et lire leur comptage. | Indispensable |
+| F-06 | Commander les amplificateurs et processeurs audio (Biamp Tesira, Q-SYS, Denon / Marantz). | Indispensable |
+| F-07 | Commander tout autre appareil par commandes TCP, UDP ou HTTP décrites par le technicien. | Indispensable |
+| F-08 | Proposer une bibliothèque de modèles pré-remplis, avec leur niveau de fiabilité. | Indispensable |
+| F-09 | Commander d'autres marques d'amplificateurs (Audac, Yamaha, Extron, Ecler, Crown, Powersoft). | Souhaitée |
 
 ## 5.2 Scènes, zones et séquences
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-10 | Regrouper les appareils par zone (salle). | Fait |
-| F-11 | Définir des scènes : suite d'étapes ordonnées, avec attente entre les étapes et écart entre appareils. | Fait |
-| F-12 | Fournir les scènes Ouvrir, Fermer et Maintenance, et permettre d'en créer d'autres. | Fait |
-| F-13 | Agir sur un appareil, une zone, un type d'appareil ou toute l'exposition. | Fait |
-| F-14 | Bouton « Ouvrir » unique sur l'accueil. | Fait |
-| F-15 | Créer et modifier une scène par menus, sans rien écrire en code. | Fait |
+| F-10 | Regrouper les appareils par zone (salle). | Indispensable |
+| F-11 | Définir des scènes : suite d'étapes ordonnées, avec attente entre les étapes et écart entre appareils. | Indispensable |
+| F-12 | Fournir les scènes Ouvrir, Fermer et Maintenance, et permettre d'en créer d'autres. | Indispensable |
+| F-13 | Agir sur un appareil, une zone, un type d'appareil ou toute l'exposition. | Indispensable |
+| F-14 | Bouton « Ouvrir » unique sur l'accueil. | Indispensable |
+| F-15 | Créer et modifier une scène par menus, sans rien écrire en code. | Indispensable |
 
 ## 5.3 Calendrier et automatismes
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-20 | Horaires par jour de la semaine, fermeture hebdomadaire, nocturnes (au-delà de minuit). | Fait |
-| F-21 | Exceptions datées : fermeture, horaires spéciaux. | Fait |
-| F-22 | Allumage automatique avant l'ouverture, extinction automatique après la fermeture (marges réglables). | Fait |
-| F-23 | Reprise après coupure : ouverture rejouée en pleine journée, ouverture manquée rattrapée, journée manquée ignorée. | Fait |
-| F-24 | Extinction de sécurité en fin de soirée. | Fait |
-| F-25 | Mode maintenance : le planning est suspendu jusqu'à reprise. | Fait |
+| F-20 | Horaires par jour de la semaine, fermeture hebdomadaire, nocturnes (au-delà de minuit). | Indispensable |
+| F-21 | Exceptions datées : fermeture, horaires spéciaux. | Indispensable |
+| F-22 | Allumage automatique avant l'ouverture, extinction automatique après la fermeture (marges réglables). | Indispensable |
+| F-23 | Reprise après coupure : ouverture rejouée en pleine journée, ouverture manquée rattrapée, journée manquée ignorée. | Indispensable |
+| F-24 | Extinction de sécurité en fin de soirée. | Indispensable |
+| F-25 | Mode maintenance : le planning est suspendu jusqu'à reprise. | Indispensable |
 
 ## 5.4 Son et vidéo
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-30 | Niveaux sonores préréglés (Muet, Bas, Normal, Fort), modifiables, avec valeurs propres à un appareil. | Fait |
-| F-31 | Pause et reprise de toutes les vidéos. | À valider sur site |
+| F-30 | Niveaux sonores préréglés (Muet, Bas, Normal, Fort), modifiables, avec valeurs propres à un appareil. | Indispensable |
+| F-31 | Pause et reprise de toutes les vidéos. | Indispensable |
 
 ## 5.5 Supervision et relance
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-40 | Lancer au démarrage d'un poste les applications choisies, dans l'ordre voulu. | À valider sur site |
-| F-41 | Détecter un problème : processus absent, port fermé, page web muette, commande en échec, « ping » non reçu. | Fait |
-| F-42 | Relancer l'application en défaut (3 fois par heure au plus). | À valider sur site |
-| F-43 | Si la relance ne suffit pas, redémarrer l'appareil seul : commande, puis alimentation, puis prise NETIO (3 fois par jour au plus). | À valider sur site |
-| F-44 | Redémarrer un appareil à la demande, individuellement. | Fait |
-| F-45 | Renvoyer la commande à un appareil qui ne suit pas l'ordre donné (8 essais par heure). | Fait |
-| F-46 | Alerter par e-mail quand un problème dure, puis prévenir du retour à la normale. | À valider sur site |
+| F-40 | Lancer au démarrage d'un poste les applications choisies, dans l'ordre voulu. | Indispensable |
+| F-41 | Détecter un problème : processus absent, port fermé, page web muette, commande en échec, « ping » non reçu. | Indispensable |
+| F-42 | Relancer l'application en défaut (3 fois par heure au plus). | Indispensable |
+| F-43 | Si la relance ne suffit pas, redémarrer l'appareil seul : commande, puis alimentation, puis prise NETIO (3 fois par jour au plus). | Indispensable |
+| F-44 | Redémarrer un appareil à la demande, individuellement. | Indispensable |
+| F-45 | Renvoyer la commande à un appareil qui ne suit pas l'ordre donné (8 essais par heure). | Indispensable |
+| F-46 | Alerter par e-mail quand un problème dure, puis prévenir du retour à la normale. | Indispensable |
 
 ## 5.6 Fonctionnement autonome
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-50 | Fonctionner 24 h/24 pendant cinq mois sans internet. | Fait en simulation (150 jours) |
-| F-51 | Redémarrer automatiquement après une coupure de courant (service système). | À valider sur site |
-| F-52 | Calendrier de secours dans les multiprises NETIO, armé et désarmé depuis Cadence. | Partiel : les horaires se saisissent dans la multiprise |
-| F-53 | Ne rien perdre lors d'une coupure (base de données durable). | Fait |
+| F-50 | Fonctionner 24 h/24 pendant cinq mois sans internet. | Indispensable |
+| F-51 | Redémarrer automatiquement après une coupure de courant (service système). | Indispensable |
+| F-52 | Disposer d'un calendrier de secours dans les multiprises NETIO, activable et désactivable depuis Cadence, pour le cas où le poste Cadence serait hors service. | Indispensable |
+| F-53 | Ne rien perdre lors d'une coupure (base de données durable). | Indispensable |
 
 ## 5.7 Accès et sécurité
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-60 | Connexion par code à 6 chiffres, sur un clavier dont les chiffres changent de place. | Fait |
-| F-61 | Le code identifie la personne et détermine son profil. | Fait |
-| F-62 | La première personne qui choisit un code devient administrateur ; elle crée les autres comptes. | Fait |
-| F-63 | Blocage progressif après cinq codes faux ; codes trop simples refusés. | Fait |
-| F-64 | Accès à distance chiffré (HTTPS), limité aux adresses autorisées, par le VPN du site. | À valider sur site |
-| F-65 | Journal nominatif de chaque action, infalsifiable après coup, exportable. | Fait |
+| F-60 | Connexion par code à 6 chiffres, sur un clavier dont les chiffres changent de place. | Indispensable |
+| F-61 | Le code identifie la personne et détermine son profil. | Indispensable |
+| F-62 | La première personne qui choisit un code devient administrateur ; elle crée les autres comptes. | Indispensable |
+| F-63 | Blocage progressif après cinq codes faux ; codes trop simples refusés. | Indispensable |
+| F-64 | Accès à distance chiffré (HTTPS), limité aux adresses autorisées, par le VPN du site. | Indispensable |
+| F-65 | Journal nominatif de chaque action, infalsifiable après coup, exportable. | Indispensable |
 
 ## 5.8 Consommation et rapports
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-70 | Consommation par appareil : mesurée par les multiprises à comptage, sinon estimée. | Fait (mesure réelle à valider) |
-| F-71 | Rapport mensuel en CSV et en PDF, enregistré automatiquement. | Fait |
+| F-70 | Consommation par appareil : mesurée par les multiprises à comptage, sinon estimée. | Indispensable |
+| F-71 | Rapport mensuel en CSV et en PDF, enregistré automatiquement. | Indispensable |
 
 ## 5.9 Interface et réutilisation
 
-| Id | Exigence | État |
+| Id | Exigence | Priorité |
 |---------|-------------------------------------------------------------|------------------------------|
-| F-80 | Interface sur tablette (navigateur) et application Mac. | Fait |
-| F-81 | Interface simple, colorée, où chaque bouton est libellé. | Fait |
-| F-82 | Onglet « Aide » : guide pas à pas adapté au profil. | Fait |
-| F-83 | Marquer un appareil « présent » ou « absent » sans le supprimer. | Fait |
-| F-84 | Exporter et réimporter la configuration complète pour une autre exposition. | Fait |
-| F-85 | Fonctionner avec très peu de matériel, ou aucun. | Fait |
-| F-86 | Écran « À propos » : Prestacom Audiovisuel, logiciel propriétaire. | Fait |
+| F-80 | Interface sur tablette (navigateur) et application Mac. | Indispensable |
+| F-81 | Interface simple, colorée, où chaque bouton est libellé. | Indispensable |
+| F-82 | Onglet « Aide » : guide pas à pas adapté au profil. | Indispensable |
+| F-83 | Marquer un appareil « présent » ou « absent » sans le supprimer. | Indispensable |
+| F-84 | Exporter et réimporter la configuration complète pour une autre exposition. | Indispensable |
+| F-85 | Fonctionner avec très peu de matériel, ou aucun. | Indispensable |
+| F-86 | Écran « À propos » : Prestacom Audiovisuel, logiciel propriétaire. | Indispensable |
 
 # 6. Exigences non fonctionnelles
 
@@ -177,14 +177,15 @@ Chaque exigence porte un identifiant. La colonne « État » indique la situatio
 
 # 9. Recette
 
-## 9.1 Vérifié à ce jour
+L'application est acceptée quand chaque exigence indispensable a été constatée. La recette se déroule en deux temps.
 
-- 58 tests automatiques : calendrier, reprise après coupure, protocoles (face à des appareils simulés), droits, journal, rapports, supervision, simulation d'endurance sur 150 jours.
-- Vérifications à l'écran : connexion par code, accueil, appareils, scènes, aide, secours, alertes, à propos.
+## 9.1 Recette en atelier, sans matériel
 
-## 9.2 Reste à faire sur site
+- Des tests automatiques couvrent le calendrier, la reprise après coupure, les protocoles (face à des appareils simulés), les droits, le journal, les rapports et la supervision.
+- Une simulation d'endurance rejoue au moins 150 jours de fonctionnement sans erreur.
+- Chaque écran est contrôlé avec les trois profils.
 
-Rien n'a encore été essayé sur du matériel réel. La recette sur site doit couvrir :
+## 9.2 Recette sur site, avec le matériel de l'exposition
 
 1. Chaque modèle d'appareil : allumage, extinction, volume, entrée, état lu.
 2. Les scènes Ouvrir et Fermer complètes, chronométrées.
@@ -192,10 +193,11 @@ Rien n'a encore été essayé sur du matériel réel. La recette sur site doit c
 4. Le lancement et la relance des applications sur un PC de l'exposition.
 5. L'envoi d'un e-mail d'alerte par la messagerie du site.
 6. L'accès à distance par le VPN.
-7. L'installation en service sous Windows et sous Linux (scripts jamais exécutés).
+7. L'installation en service sur le système du poste retenu.
 8. La mesure réelle de consommation par les multiprises.
+9. Une personne non formée ouvre et ferme l'exposition sans aide.
 
-# 10. Évolutions envisagées
+# 10. Évolutions possibles
 
-- Modèles d'amplis supplémentaires dès que leurs commandes sont vérifiées.
-- Programmation à distance du calendrier de secours si le fabricant l'ouvre.
+- Prise en charge de nouveaux modèles d'appareils au fil des expositions.
+- Programmation à distance du calendrier de secours des multiprises, si le fabricant le permet.
