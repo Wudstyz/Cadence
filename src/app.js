@@ -11,6 +11,7 @@ import { Scheduler } from './scheduler.js';
 import { Energy } from './energy.js';
 import { TYPES, makeDriver } from './drivers/index.js';
 import { PROFILES } from './profiles.js';
+import { Supervisor } from './supervisor.js';
 import { planFor, startOfDay, addDays, upcoming, validateCalendar } from './calendar.js';
 import { monthReport, reportCsv, reportPdf } from './report.js';
 
@@ -34,7 +35,7 @@ function ipAllowed(ip, cidrs) {
   });
 }
 
-export function createApp({ dataDir, certPath = null, secure = true }) {
+export function createApp({ dataDir, certPath = null, secure = true, supervisorDeps = {} }) {
   const db = openDb(dataDir);
   const settings = () => getSettings(db);
   const calendar = () => getCalendar(db);
@@ -45,6 +46,7 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
   const scenes = new SceneRunner({ db, fleet, audit, getSettings: settings });
   const scheduler = new Scheduler({ db, fleet, scenes, audit, getSettings: settings, getCalendar: calendar });
   const energy = new Energy({ db, fleet });
+  const supervisor = new Supervisor({ db, fleet, audit, ...supervisorDeps });
 
   const actorOf = (ctx) => ({ user: ctx.user?.username, role: ctx.user?.role, ip: ctx.ip });
 
@@ -69,7 +71,7 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
       next: nextEvent(now),
       devices: fleet.list(), zones: fleet.zones(),
       scenes: scenes.list().filter((x) => hasRole(user, x.minRole)).map((x) => ({ id: x.id, name: x.name, kind: x.kind, icon: x.icon, minRole: x.minRole, ...(tech ? { steps: x.steps } : {}) })),
-      running: scenes.status(), alerts: fleet.alerts(), presets: Object.keys(s.volumePresets || {}),
+      running: scenes.status(), alerts: [...fleet.alerts(), ...supervisor.alerts()], supervision: supervisor.summary(), presets: Object.keys(s.volumePresets || {}),
       user,
     };
   }
@@ -164,6 +166,28 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
 
   // ───── administration (technicien) ─────
   const T = 'technicien';
+  // ── supervision : applications, relance d'appareil, « ping » de présence ──
+  route('GET', '/api/heartbeat/:dev/:app', null, (c) => {
+    const { dev, app: a } = c.params;
+    if (!fleet.items.has(dev) || !supervisor.tokenOk(dev, a, c.url.searchParams.get('t'))) throw new HttpError(403, 'jeton invalide');
+    supervisor.beat(dev, a); return { ok: true };
+  });
+  route('POST', '/api/devices/:id/restart', 'regisseur', async (c) => {
+    try { return { ok: await supervisor.restartDevice(c.params.id, { ...actorOf(c), source: 'manuel' }, 'demande manuelle') }; } catch (e) { throw new HttpError(400, e.message); }
+  });
+  route('POST', '/api/devices/:id/apps/:app/:action', 'regisseur', async (c) => {
+    try { return await supervisor.appAction(c.params.id, c.params.app, c.params.action, { ...actorOf(c), source: 'manuel' }); } catch (e) { throw new HttpError(400, e.message); }
+  });
+  route('GET', '/api/admin/heartbeats', T, () => {
+    const out = [];
+    for (const [id, it] of fleet.items) {
+      const o = it.def.options;
+      if (o.watchdog?.heartbeat) out.push({ device: id, name: it.def.name, app: '_device', label: 'appareil', token: supervisor.token(id, '_device') });
+      for (const a of o.apps || []) if (a.check?.type === 'heartbeat') out.push({ device: id, name: it.def.name, app: a.id, label: a.name || a.id, token: supervisor.token(id, a.id) });
+    }
+    return out;
+  });
+
   route('GET', '/api/admin/profiles', T, () => PROFILES);
   route('GET', '/api/admin/types', T, () => Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [k, { label: v.label, port: v.port }])));
   route('GET', '/api/admin/cert', T, () => {
@@ -352,5 +376,5 @@ export function createApp({ dataDir, certPath = null, secure = true }) {
     }
   }
 
-  return { db, audit, auth, fleet, scenes, scheduler, energy, handler, settings, calendar };
+  return { db, audit, auth, fleet, scenes, scheduler, energy, supervisor, handler, settings, calendar };
 }

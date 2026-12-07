@@ -22,7 +22,7 @@ if (!insecure) {
   try { tls = ensureCert(dataDir); } catch (e) { console.error('[cadence] impossible de préparer le certificat HTTPS (openssl absent ?)', e.message); process.exit(1); }
 }
 const app = createApp({ dataDir, certPath: tls?.certPath, secure: !insecure });
-const { auth, fleet, scheduler, energy, audit } = app;
+const { auth, fleet, scheduler, energy, audit, supervisor } = app;
 
 if (auth.count() === 0) {
   const pw = crypto.randomBytes(9).toString('base64url');
@@ -51,6 +51,7 @@ const st = app.settings();
 every(st.pollSeconds * 1000, () => fleet.pollAll());
 every(10_000, () => scheduler.tick());
 every(60_000, () => fleet.enforce());
+every(15_000, () => supervisor.tick());
 every(60_000, () => energy.sample());
 every(3600_000, () => auth.purge());
 every(3600_000, () => { energy.flush(); const m = ensureMonthlyReports(app.db, fleet, dataDir, app.settings().siteName); if (m.length) audit.write({ action: 'rapport mensuel', detail: `écrit pour ${m.join(', ')}` }); });

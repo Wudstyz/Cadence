@@ -127,15 +127,34 @@ function viewDevices() {
     return h('tr', {},
       h('td', {}, h('strong', {}, d.name), h('div', { class: 'dim small' }, d.zone || '—')),
       h('td', {}, h('span', { class: 'dot ' + dotClass(d) }), stateText(d), d.state.error && d.state.online === false ? h('div', { class: 'dim small' }, d.state.error) : null,
-        d.state.watts != null ? h('div', { class: 'dim small' }, `${Math.round(d.state.watts)} W`) : null),
+        d.state.watts != null ? h('div', { class: 'dim small' }, `${Math.round(d.state.watts)} W`) : null,
+        ...((S.supervision?.[d.id]?.apps || []).map((a) => h('div', { class: 'small', title: a.msg || '' }, h('span', { class: 'dot ' + ({ up: 'on', starting: 'warming', down: 'err' }[a.state] || '') }), ` ${a.name} · `, ({ up: 'active', starting: 'démarre…', down: a.msg || 'arrêtée', off: 'désactivée', unknown: 'inconnue' })[a.state]))),
+        S.supervision?.[d.id]?.problem ? h('div', { class: 'small', style: 'color:var(--bad)' }, `⚠ ${S.supervision[d.id].problem}`) : null),
       h('td', {}, h('div', { class: 'row' },
         c.includes('power') ? [h('button', { class: 'btn sm', onclick: () => send('power', 'on') }, 'Allumer'), h('button', { class: 'btn sm', onclick: () => send('power', 'off') }, 'Éteindre')] : null,
         vol, c.includes('mute') ? h('button', { class: 'btn sm', onclick: () => send('mute', !d.state.mute) }, d.state.mute ? '🔇' : '🔈') : null,
         c.includes('pause') ? h('button', { class: 'btn sm', onclick: () => send('pause') }, '⏸') : null, c.includes('resume') ? h('button', { class: 'btn sm', onclick: () => send('resume') }, '▶') : null,
-        ...(c.includes('command') && can('technicien') ? typeCommands(d, send) : []))));
+        ...(c.includes('command') && can('technicien') ? typeCommands(d, send) : []),
+        ...supCommands(d))));
   });
   if (!rows.length) return h('div', { class: 'card' }, h('h2', {}, 'Appareils'), h('div', { class: 'dim' }, 'Aucun appareil installé.'));
   return h('div', { class: 'card' }, h('h2', {}, 'Appareils'), h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Appareil'), h('th', {}, 'État'), h('th', {}, 'Commandes'))), h('tbody', {}, rows)));
+}
+
+function supCommands(d) {
+  const sp = S.supervision?.[d.id];
+  if (!sp || !can('regisseur')) return [];
+  const call = (path, okMsg) => act(() => api('POST', path), okMsg);
+  const out = [];
+  for (const a of sp.apps) {
+    if (!a.enabled) continue;
+    out.push(h('span', { class: 'dim small' }, a.name + ' :'));
+    if (a.canStart) out.push(h('button', { class: 'btn sm', title: 'Lancer', onclick: () => call(`/api/devices/${d.id}/apps/${a.id}/start`, `${a.name} lancée`) }, '▶'));
+    out.push(h('button', { class: 'btn sm', title: 'Relancer', onclick: () => confirm(`Relancer « ${a.name} » ?`) && call(`/api/devices/${d.id}/apps/${a.id}/restart`, `${a.name} relancée`) }, '↻'));
+    if (a.canStop) out.push(h('button', { class: 'btn sm', title: 'Arrêter', onclick: () => confirm(`Arrêter « ${a.name} » ?`) && call(`/api/devices/${d.id}/apps/${a.id}/stop`, `${a.name} arrêtée`) }, '■'));
+  }
+  if (sp.restartable) out.push(h('button', { class: 'btn sm danger', title: 'Redémarre uniquement cet appareil (commande, extinction puis rallumage, ou coupure de sa prise)', onclick: () => confirm(`Relancer « ${d.name} » ? Il sera indisponible quelques minutes.`) && call(`/api/devices/${d.id}/restart`, `${d.name} relancé`) }, '⟲ Relancer l\'appareil'));
+  return out;
 }
 
 function typeCommands(d, send) {
@@ -241,13 +260,17 @@ const TEMPLATES = {
   samsung: { displayId: 0, watts: 150, standbyWatts: 0.5 },
   lg: { setId: 0, watts: 150, standbyWatts: 0.5 },
   netio: { outlet: 1, user: '', password: '' },
-  pc: { mac: 'AA:BB:CC:DD:EE:FF', broadcast: '192.168.1.255', probePort: 22, shutdown: ['ssh', '-o', 'BatchMode=yes', 'musee@{host}', 'sudo', 'shutdown', '-h', 'now'], commands: { restartApp: ['ssh', 'musee@{host}', 'systemctl', '--user', 'restart', 'lecteur'] }, watts: 90, standbyWatts: 1 },
+  pc: { mac: 'AA:BB:CC:DD:EE:FF', broadcast: '192.168.1.255', probePort: 22, shutdown: ['ssh', '-o', 'BatchMode=yes', 'musee@{host}', 'sudo', 'shutdown', '-h', 'now'],
+    commands: { restartApp: ['ssh', 'musee@{host}', 'systemctl', '--user', 'restart', 'lecteur'], reboot: ['ssh', '-o', 'BatchMode=yes', 'musee@{host}', 'sudo', 'reboot'] },
+    exec: { mode: 'ssh', user: 'musee', os: 'linux' },
+    apps: [{ id: 'lecteur', name: 'Lecteur vidéo', order: 1, start: ['systemctl', '--user', 'start', 'lecteur'], check: { type: 'process', name: 'lecteur' }, delaySec: 10, restart: { auto: true, maxPerHour: 3, rebootAfter: 2 } }],
+    watchdog: { auto: true, failsBefore: 5, steps: ['command', 'power', 'feed'], stepWaitSec: 120, maxPerDay: 3 }, watts: 90, standbyWatts: 1 },
   generic: { _note: 'Chaînes à reprendre du manuel de l\'appareil (exemples à remplacer)', probe: { proto: 'tcp', port: 80 }, volumeMap: { min: 0, max: 100 }, commands: { power_on: { proto: 'udp', port: 5000, payload: 'power on\n' }, power_off: { proto: 'udp', port: 5000, payload: 'power off\n' }, pause: { proto: 'udp', port: 5000, payload: 'pause\n' }, resume: { proto: 'udp', port: 5000, payload: 'play\n' }, volume: { proto: 'udp', port: 5000, payload: 'volume {value}\n' } }, watts: 20 },
   brightsign: { dws: { user: 'admin', password: '<numéro de série du lecteur>' }, commands: { pause: { proto: 'udp', port: 5000, payload: '<message défini dans la présentation>' }, resume: { proto: 'udp', port: 5000, payload: '<message défini dans la présentation>' } }, watts: 15 },
   sim: { transitionSec: 10, watts: 100 },
 };
 async function adminDevices(body) {
-  const [types, devs, profiles] = await Promise.all([api('GET', '/api/admin/types'), api('GET', '/api/admin/devices'), api('GET', '/api/admin/profiles')]);
+  const [types, devs, profiles, beats] = await Promise.all([api('GET', '/api/admin/types'), api('GET', '/api/admin/devices'), api('GET', '/api/admin/profiles'), api('GET', '/api/admin/heartbeats')]);
   const f = { id: h('input', { type: 'text', placeholder: 'ex. pj-salle1' }), name: h('input', { type: 'text' }), type: h('select', {}, Object.entries(types).map(([k, v]) => h('option', { value: k }, v.label))), zone: h('input', { type: 'text', placeholder: 'ex. Salle 1' }), host: h('input', { type: 'text', placeholder: 'Adresse IP' }), port: h('input', { type: 'number', placeholder: 'défaut du type' }), options: h('textarea', {}) };
   let editing = null;
   const tpl = () => { f.options.value = JSON.stringify(TEMPLATES[f.type.value] || {}, null, 2); f.port.placeholder = types[f.type.value].port || ''; };
@@ -273,6 +296,8 @@ async function adminDevices(body) {
   body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Appareils déclarés'), h('table', {}, h('tbody', {}, devs.map((d) => h('tr', { style: d.enabled ? '' : 'opacity:.6' }, h('td', {}, h('strong', {}, d.name), h('div', { class: 'dim small' }, `${d.id} · ${types[d.type]?.label || d.type}`)), h('td', {}, d.zone), h('td', {}, d.host),
     h('td', {}, h('label', { class: 'row', style: 'gap:6px' }, h('input', { type: 'checkbox', checked: !!d.enabled, onchange: async (e) => { await act(() => api('POST', `/api/admin/devices/${d.id}/enabled`, { enabled: e.target.checked }), e.target.checked ? 'Matériel présent' : 'Matériel absent'); adminTab = 'devices'; renderView(); } }), h('span', { class: d.enabled ? '' : 'dim' }, d.enabled ? 'Présent' : 'Absent'))),
     h('td', {}, h('button', { class: 'btn sm', onclick: async () => { const r = await api('POST', `/api/admin/devices/${d.id}/test`).catch((e) => ({ ok: false, error: e.message })); toast(r.ok ? `${d.name} répond (${r.ms} ms) · ${POWER[r.state.power] || r.state.power}` : `${d.name} : ${r.error}`, !r.ok); } }, 'Tester'), ' ', h('button', { class: 'btn sm', onclick: () => fill(d) }, 'Modifier'), ' ', h('button', { class: 'btn sm danger', onclick: async () => { if (confirm(`Supprimer « ${d.name} » ?`)) { await act(() => api('DELETE', `/api/admin/devices/${d.id}`)); adminTab = 'devices'; renderView(); } } }, 'Supprimer'))))))),
+    beats.length ? h('div', { class: 'card' }, h('h2', {}, 'Adresses de « ping » (présence)'), h('div', { class: 'dim small' }, 'À faire appeler régulièrement (toutes les 10 à 30 s) par l\'application ou le matériel : tant que l\'adresse est appelée, il est considéré comme vivant ; sinon Cadence le relance. Ces adresses sont secrètes.'),
+      ...beats.map((b) => { const u = `${location.origin}/api/heartbeat/${b.device}/${b.app}?t=${b.token}`; return h('div', { style: 'margin:8px 0' }, h('strong', {}, `${b.name} · ${b.label}`), h('pre', { style: 'user-select:all;white-space:pre-wrap;margin:2px 0' }, `curl -k -fsS "${u}"`), h('pre', { style: 'user-select:all;white-space:pre-wrap;margin:2px 0' }, `Invoke-WebRequest -UseBasicParsing "${u}"`)); })) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Ajouter / modifier'), h('label', { class: 'f' }, h('span', {}, 'Modèle prêt à l\'emploi'), model), noteEl, h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Identifiant'), f.id), h('label', { class: 'f' }, h('span', {}, 'Nom affiché'), f.name), h('label', { class: 'f' }, h('span', {}, 'Type'), f.type), h('label', { class: 'f' }, h('span', {}, 'Zone'), f.zone), h('label', { class: 'f' }, h('span', {}, 'Adresse'), f.host), h('label', { class: 'f' }, h('span', {}, 'Port'), f.port)),
       h('label', { class: 'f' }, h('span', {}, 'Options (JSON) — watts / standbyWatts pour la consommation estimée, meter pour rattacher une prise NETIO'), f.options),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: save }, 'Enregistrer'), h('button', { class: 'btn', onclick: () => { adminTab = 'devices'; renderView(); } }, 'Nouveau / vider'))));

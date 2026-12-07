@@ -192,7 +192,7 @@ test('modèles : chaque modèle a un type connu et des commandes bien formées',
     assert.ok(['documente', 'a-valider', 'a-completer'].includes(p.status), p.id);
     assert.ok(p.note && p.label && p.brand, p.id);
     JSON.parse(JSON.stringify(p.options));
-    for (const [k, c] of Object.entries(p.options.commands || {})) assert.ok(c.proto && (c.hex || c.payload !== undefined || c.url), `${p.id}/${k}`);
+    if (p.type === 'generic') for (const [k, c] of Object.entries(p.options.commands || {})) assert.ok(c.proto && (c.hex || c.payload !== undefined || c.url), `${p.id}/${k}`);
   }
   const tes = PROFILES.find((p) => p.id === 'biamp-tesira');
   let got = '';

@@ -4,6 +4,13 @@
  * l'appareil réel ; 'a-completer' = le constructeur ne publie pas (ou nous n'avons pas trouvé) la syntaxe : à remplir.
  */
 export const PROFILES = [
+  { id: 'pc-supervise', brand: 'PC d\'exposition', label: 'PC Linux/Mac avec applications lancées et surveillées (SSH)', type: 'pc', status: 'a-valider',
+    note: 'Lance les applications dans l\'ordre au démarrage du poste, les surveille (processus, port, page web, commande ou « ping » envoyé par l\'application), les relance, puis redémarre le poste si elles ne repartent pas. Prérequis : accès SSH par clé pour l\'utilisateur indiqué. Windows : mettre exec.os à « windows » et lancer les applications par une tâche planifiée (schtasks /run /tn Nom).',
+    options: { mac: 'AA:BB:CC:DD:EE:FF', broadcast: '192.168.1.255', probePort: 22, shutdown: ['ssh', '-o', 'BatchMode=yes', 'musee@{host}', 'sudo', 'shutdown', '-h', 'now'],
+      commands: { reboot: ['ssh', '-o', 'BatchMode=yes', 'musee@{host}', 'sudo', 'reboot'] }, exec: { mode: 'ssh', user: 'musee', os: 'linux' },
+      apps: [{ id: 'lecteur', name: 'Lecteur vidéo', order: 1, start: ['systemctl', '--user', 'start', 'lecteur'], check: { type: 'process', name: 'lecteur' }, delaySec: 10, restart: { auto: true, maxPerHour: 3, rebootAfter: 2 } },
+        { id: 'borne', name: 'Borne interactive', order: 2, start: ['systemctl', '--user', 'start', 'borne'], check: { type: 'heartbeat', timeoutSec: 60 }, graceSec: 90 }],
+      watchdog: { auto: true, failsBefore: 5, steps: ['command', 'power', 'feed'], stepWaitSec: 120, maxPerDay: 3 }, watts: 90, standbyWatts: 1 } },
   { id: 'pjlink', brand: 'Projecteurs (Epson, Panasonic, NEC, Sony, Optoma, Barco, Christie, BenQ, Hitachi…)', label: 'Vidéoprojecteur PJLink classe 1/2', type: 'pjlink', status: 'documente',
     note: 'Norme PJLink (JBMIA) : un seul pilote pour presque toutes les marques. Activer « PJLink » et régler le mot de passe dans le menu réseau du projecteur.',
     options: { password: '', watts: 300, standbyWatts: 0.5 } },
