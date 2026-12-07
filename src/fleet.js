@@ -40,7 +40,7 @@ export class Fleet extends EventEmitter {
     return [...this.items.values()].map((it) => ({
       id: it.def.id, name: it.def.name, zone: it.def.zone, type: it.def.type, caps: it.caps,
       state: it.state, desired: this.desired.get(it.def.id)?.power || null,
-      volumePresets: it.def.options.volumePresets || null,
+      volumePresets: it.def.options.volumePresets || null, icon: it.def.options.icon || null,
     }));
   }
   zones() { return [...new Set([...this.items.values()].map((i) => i.def.zone).filter(Boolean))]; }
