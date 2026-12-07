@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d2b4f"/><stop offset="1" stop-color="#0b1020"/>
+    </linearGradient>
+    <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="260" y1="250" x2="760" y2="780">
+      <stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff8a4c"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="40" width="944" height="944" rx="215" fill="url(#bg)"/>
+  <!-- repères d'heures -->
+  <g stroke="#4b5e92" stroke-width="14" stroke-linecap="round">
+    <line x1="512" y1="168" x2="512" y2="196"/><line x1="856" y1="512" x2="828" y2="512"/>
+    <line x1="512" y1="856" x2="512" y2="828"/><line x1="168" y1="512" x2="196" y2="512"/>
+  </g>
+  <!-- anneau de mise sous tension, ouvert en haut -->
+  <path d="M 366 320 A 252 252 0 1 0 658 320" fill="none" stroke="url(#ring)" stroke-width="64" stroke-linecap="round"/>
+  <!-- aiguille / barre de mise en marche -->
+  <line x1="512" y1="250" x2="512" y2="500" stroke="url(#ring)" stroke-width="64" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="34" fill="#0b1020" stroke="#ffd27a" stroke-width="14"/>
+</svg>

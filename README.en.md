@@ -1,0 +1,85 @@
+<div align="center">
+
+<img src="docs/icon-256.png" width="128" alt="Cadence icon">
+
+# Cadence
+
+**An exhibition control room that runs by itself: it switches everything on in the morning, off in the evening, and is operated from a tablet or a Mac.**
+
+![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dependencies](https://img.shields.io/badge/dependencies-none-green) ![Tests](https://img.shields.io/badge/tests-33%20passing-green) ![Private license](https://img.shields.io/badge/license-private-red)
+
+[Version française](README.md)
+
+</div>
+
+Cadence runs the audiovisual installation of a museum or an exhibition: **projectors, displays, PCs, players, amplifiers, power strips**. It follows the museum's opening hours, is operated from a tablet or the Mac app, can be monitored and configured remotely, and keeps going for **five months without internet**.
+
+## What it does
+
+- **Everything on in the morning, everything off in the evening**, on its own, following the museum calendar: hours per weekday, weekly closing day, late openings, dated exceptions (holidays, special evenings). Devices start a little before opening and stop a little after closing (adjustable).
+- **Scenes and sequences**: Open, Close, Maintenance, and your own. A scene chains steps with waits (power strip first, then PCs, then projectors one by one to avoid inrush current); control per device, per zone or for the whole installation.
+- **Three profiles** on tablet or Mac, over HTTPS with a password: the **agent** presses "Open" / "Close", sets the sound level, pauses the videos; the **stage manager** controls each device and the calendar; the **technician** configures everything.
+- **Preset sound levels** (Mute, Low, Normal, Loud, editable, with per-device values if needed), **video pause and resume**.
+- **Power consumption** per device (measured by metering NETIO strips, otherwise estimated) and a **monthly report as CSV or PDF**.
+- **Named audit log** of every action (who, what, when, from which address), **hash-chained**: any later tampering is detected. CSV export.
+- **Equipment that changes between exhibitions**: each device is marked "present" or "absent" in one tap; an absent device is ignored everywhere (scenes, alerts, measurements) but stays declared. The whole configuration (devices, scenes, calendar, settings) can be exported and re-imported, with no license to buy again. It also works with very little equipment, or none.
+
+## Supported devices
+
+PJLink (projectors), Samsung MDC, LG, NETIO (power strips, including arming the internal backup schedule), Windows / Linux PCs (Wake-on-LAN, shutdown, application restart), BrightSign, and any device with TCP / UDP / HTTP commands (Waves System players, amplifiers). Details, sources and **what still has to be validated on real hardware**: [docs/PROTOCOLES.md](docs/PROTOCOLES.md) (in French).
+
+## Five months, no internet, no supervision
+
+- **No outgoing connection**: no license check, no update, no online service.
+- **Automatic restart** after a power cut: system service (restarted if it stops), no sleep, Mac restarts after power loss. If it comes back mid-day, the opening is **replayed**; a missed opening is caught up; a fully missed day switches nothing on.
+- **Self-healing**: if a device does not follow the order given (tripped projector, late PC), the command is sent again, within limits (8 attempts per hour per device). A **safety net** switches everything off late in the evening if someone forgot.
+- **Backup schedule** in NETIO power strips: programmed once in their web interface, armed or disarmed from Cadence.
+- State is stored in a database (SQLite, WAL mode): nothing is lost in a power cut. No npm dependency: nothing to update, nothing to break.
+
+## Safe remote access
+
+HTTPS (generated certificate, renewed automatically, or your own), **named accounts**, hashed passwords (scrypt), lockout after five failures, limited sessions, request-forgery protection, security headers, **allowed-address list** (for example the VPN network only). Remote access from the office goes through **your VPN**: Cadence opens nothing on the internet.
+
+## Try it (no hardware)
+
+```bash
+npm test                   # 33 tests: calendar, catch-up after outages, protocols, permissions, log, reports
+npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
+```
+
+Then open <https://localhost:8443> (self-signed certificate).
+
+## Mac app
+
+```bash
+./build_app.sh             # builds build/Cadence.app (icon, embedded server)
+./make_dmg.sh              # creates build/Cadence.dmg
+```
+
+The app shows the interface in a window and connects either to **a server on this Mac** (it starts it itself; Node 22 required) or to **another server** (the same one as the tablets, over the network or VPN). The self-signed certificate is accepted **once, by fingerprint**, then remembered; a changed fingerprint is flagged. Plain HTTP is only allowed to this Mac.
+
+## Install on the control-room machine (24/7)
+
+```bash
+sudo ./deploy/macos/install.sh       # Mac: boot-time service, no sleep, restart after power loss
+sudo ./deploy/linux/install.sh       # Linux: systemd service
+.\deploy\windows\install.ps1         # Windows: scheduled task (administrator PowerShell)
+```
+
+On first start an `admin` account is created and its password written to `PREMIER-MOT-DE-PASSE.txt` in the data folder: change it, then delete the file. Accounts from the command line: `node src/cli.js adduser <username> <agent|regisseur|technicien>`. No internet? Provide a local time source (the machine must keep the right time).
+
+## Layout
+
+```
+src/        server (API, scheduling, scenes, drivers, log, reports)
+src/drivers/   PJLink, Samsung, LG, NETIO, PC, BrightSign, generic device, simulated
+public/     tablet interface (single page, no dependency)
+mac/        Mac app (Swift, WebKit window)
+deploy/     service installation (macOS, Linux, Windows)
+docs/       protocols and sources
+test/       tests (simulated devices, fake protocol servers)
+```
+
+## License
+
+Proprietary, © 2026 Prestacom Audiovisuel: see [LICENSE](LICENSE).

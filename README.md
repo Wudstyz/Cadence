@@ -1,0 +1,85 @@
+<div align="center">
+
+<img src="docs/icon-256.png" width="128" alt="Icône de Cadence">
+
+# Cadence
+
+**La régie d'une exposition qui tourne toute seule : elle allume le matin, éteint le soir, et se commande d'une tablette ou d'un Mac.**
+
+![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-green) ![Tests](https://img.shields.io/badge/tests-33%20OK-green) ![Licence privée](https://img.shields.io/badge/licence-priv%C3%A9e-red)
+
+[English version](README.en.md)
+
+</div>
+
+Cadence pilote l'installation audiovisuelle d'un musée ou d'une exposition : **vidéoprojecteurs, écrans, PC, lecteurs, amplis, multiprises**. Elle suit les horaires du musée, se commande d'une tablette ou de l'application Mac, peut être surveillée et réglée à distance, et tient **cinq mois sans internet**.
+
+## Ce qu'elle fait
+
+- **Allume tout le matin, éteint tout le soir**, seule, selon le calendrier du musée : horaires par jour, fermeture hebdomadaire, nocturnes, exceptions datées (jours fériés, vacances, soirées spéciales). Les appareils démarrent un peu avant l'ouverture et s'éteignent un peu après la fermeture (réglable).
+- **Scènes et séquences** : Ouvrir, Fermer, Maintenance, et les vôtres. Une scène enchaîne des étapes avec des attentes (la multiprise d'abord, puis les PC, puis les projecteurs, un par un pour éviter l'appel de courant) ; commande par appareil, par zone ou globale.
+- **Trois profils** sur tablette ou Mac, en HTTPS avec mot de passe : l'**agent** appuie sur « Ouvrir » / « Fermer », règle le niveau sonore, met les vidéos en pause ; le **régisseur** commande chaque appareil et l'agenda ; le **technicien** configure tout.
+- **Niveaux sonores préréglés** (Muet, Bas, Normal, Fort, modifiables, avec des valeurs propres à un appareil si besoin), **pause et reprise des vidéos**.
+- **Consommation** par appareil (mesurée par les multiprises NETIO à comptage, sinon estimée) et **rapport mensuel en CSV ou PDF**.
+- **Journal nominatif** de chaque action (qui, quoi, quand, depuis quelle adresse), **chaîné par hachage** : toute modification après coup est détectée. Export CSV.
+- **Du matériel qui change d'une exposition à l'autre** : chaque appareil se marque « présent » ou « absent » en un geste ; un appareil absent est ignoré partout (scènes, alertes, mesures) mais reste déclaré. La configuration complète (appareils, scènes, calendrier, réglages) s'exporte et se réimporte, sans racheter de licence. Elle fonctionne aussi avec très peu de matériel, ou aucun.
+
+## Appareils pris en charge
+
+PJLink (vidéoprojecteurs), Samsung MDC, LG, NETIO (multiprises, y compris l'armement du planning interne de secours), PC Windows / Linux (réveil réseau, arrêt, relance d'application), BrightSign, et tout équipement à commandes TCP / UDP / HTTP (lecteurs Waves System, amplis). Le détail, les sources et **ce qui reste à valider sur le matériel** : [docs/PROTOCOLES.md](docs/PROTOCOLES.md).
+
+## Tenir cinq mois sans internet, sans surveillance
+
+- **Aucune connexion sortante** : ni licence, ni mise à jour, ni service en ligne.
+- **Redémarrage automatique** après une coupure : service système (relancé s'il s'arrête), pas de veille, redémarrage du Mac après coupure de courant. À la reprise en pleine journée, l'ouverture est **rejouée** ; une ouverture manquée est rattrapée ; une journée entière manquée n'allume rien.
+- **Auto-réparation** : si un appareil ne suit pas l'ordre donné (projecteur disjoncté, PC arrivé en retard), la commande est renvoyée, sans excès (8 essais par heure et par appareil). Un **filet de sécurité** éteint tout en fin de soirée si on a oublié.
+- **Calendrier de secours** dans les multiprises NETIO : programmé une fois dans leur interface, armé ou désarmé depuis Cadence.
+- État écrit en base (SQLite, mode WAL) : rien ne se perd dans une coupure. Aucune dépendance npm : rien à mettre à jour, rien qui casse.
+
+## Sûreté de l'accès à distance
+
+HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **comptes nominatifs**, mots de passe hachés (scrypt), blocage après cinq échecs, session limitée, protection contre les requêtes forgées, en-têtes de sécurité, **liste d'adresses autorisées** (par exemple le seul réseau du VPN). La connexion depuis le bureau passe par **votre VPN** : Cadence n'ouvre rien sur internet.
+
+## Essayer (sans matériel)
+
+```bash
+npm test                   # 33 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports
+npm run demo               # appareils simulés, scènes et calendrier d'exemple (compte admin / demo-cadence)
+```
+
+Puis ouvrir <https://localhost:8443> (certificat auto-signé).
+
+## Application Mac
+
+```bash
+./build_app.sh             # construit build/Cadence.app (icône, serveur embarqué)
+./make_dmg.sh              # crée build/Cadence.dmg
+```
+
+L'application affiche l'interface dans une fenêtre et se connecte soit à **un serveur sur ce Mac** (elle le lance elle-même ; Node 22 requis), soit à **un autre serveur** (le même que les tablettes, par le réseau ou le VPN). Le certificat auto-signé est validé **une fois par empreinte**, puis mémorisé ; un changement d'empreinte est signalé. Le clair (HTTP) n'est admis que vers ce Mac.
+
+## Installer sur la machine de la régie (24 h/24)
+
+```bash
+sudo ./deploy/macos/install.sh       # Mac : service au démarrage, sans veille, redémarrage après coupure
+sudo ./deploy/linux/install.sh       # Linux : service systemd
+.\deploy\windows\install.ps1         # Windows : tâche planifiée (PowerShell administrateur)
+```
+
+Au premier démarrage, un compte `admin` est créé et son mot de passe écrit dans `PREMIER-MOT-DE-PASSE.txt` du dossier de données : changez-le, puis supprimez le fichier. Comptes en ligne de commande : `node src/cli.js adduser <identifiant> <agent|regisseur|technicien>`. Pas d'internet ? Prévoir une source de temps locale (la machine doit garder la bonne heure).
+
+## Organisation
+
+```
+src/        serveur (API, planification, scènes, pilotes, journal, rapports)
+src/drivers/   PJLink, Samsung, LG, NETIO, PC, BrightSign, équipement générique, simulé
+public/     interface tablette (page unique, sans dépendance)
+mac/        application Mac (Swift, fenêtre WebKit)
+deploy/     installation en service (macOS, Linux, Windows)
+docs/       protocoles et sources
+test/       tests (appareils simulés, faux serveurs de protocole)
+```
+
+## Licence
+
+Propriétaire, © 2026 Prestacom Audiovisuel : voir [LICENSE](LICENSE).
