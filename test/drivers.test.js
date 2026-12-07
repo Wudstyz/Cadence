@@ -215,3 +215,36 @@ test('LG : coupure d\'image (kd) et verrouillage télécommande (km)', async () 
   await assert.rejects(lg.command('nope'), /inconnue/);
   srv.close();
 });
+
+test('modèles : Waves System EVP380 / VP330 — trames de l\'assistance Waves (81 41 7C, 82 02 0C, 81 03 3C)', async () => {
+  const { PROFILES } = await import('../src/profiles.js');
+  const frames = [];
+  const srv = net.createServer((s) => s.on('data', (d) => frames.push(d.toString('hex'))));
+  const port = await listen(srv);
+  const evp = PROFILES.find((p) => p.id === 'waves-evp380'), vp = PROFILES.find((p) => p.id === 'waves-vp330');
+  assert.equal(evp.port, 65079); assert.equal(vp.port, 65079);
+  const g = new Generic({ host: '127.0.0.1', port, options: { ...evp.options, probe: false } });
+  await g.input(636); await g.volume(60); await g.power(false); await g.power(true); await g.pause(); await g.resume(); await g.mute(true); await g.mute(false); await g.command('projector_on');
+  assert.deepEqual(frames, ['81417c', '81033c', '81020c', '81020d', '81020e', '81020f', '810211', '810212', '810216']);
+  frames.length = 0;
+  const g2 = new Generic({ host: '127.0.0.1', port, options: { ...vp.options, vars: { address: '82' }, probe: false } });
+  await g2.power(false); await g2.command('play');
+  assert.deepEqual(frames, ['82020c', '820201']);
+  await assert.rejects(g2.mute(true), /non configurée/);            // pas de muet sur VP320 / VP330
+  srv.close();
+});
+
+test('modèles : Denon / Marantz (MV sur 2 chiffres) et Q-SYS ECP', async () => {
+  const { PROFILES } = await import('../src/profiles.js');
+  let got = '';
+  const srv = net.createServer((s) => s.on('data', (d) => { got += d; }));
+  const port = await listen(srv);
+  const dm = new Generic({ host: '127.0.0.1', port, options: { ...PROFILES.find((p) => p.id === 'denon-marantz').options, probe: false } });
+  await dm.power(true); await dm.volume(10); await dm.volume(100); await dm.mute(true); await dm.input('CD'); await dm.power(false);
+  assert.equal(got, 'PWON\rMV07\rMV70\rMUON\rSICD\rPWSTANDBY\r');
+  got = '';
+  const q = new Generic({ host: '127.0.0.1', port, options: { ...PROFILES.find((p) => p.id === 'qsys-ecp').options, probe: false } });
+  await q.volume(50); await q.mute(true);
+  assert.equal(got, 'csv "GainMusee" -30\ncsv "MuteMusee" 1\n');
+  srv.close();
+});

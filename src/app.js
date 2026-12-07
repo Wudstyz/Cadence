@@ -12,7 +12,8 @@ import { Energy } from './energy.js';
 import { TYPES, makeDriver } from './drivers/index.js';
 import { PROFILES } from './profiles.js';
 import { Supervisor } from './supervisor.js';
-import { planFor, startOfDay, addDays, upcoming, validateCalendar } from './calendar.js';
+import { Notifier, sendMail } from './mailer.js';
+import { planFor, startOfDay, addDays, upcoming, validateCalendar, toMin } from './calendar.js';
 import { monthReport, reportCsv, reportPdf } from './report.js';
 
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -35,7 +36,7 @@ function ipAllowed(ip, cidrs) {
   });
 }
 
-export function createApp({ dataDir, certPath = null, secure = true, supervisorDeps = {} }) {
+export function createApp({ dataDir, certPath = null, secure = true, supervisorDeps = {}, mailSend = sendMail }) {
   const db = openDb(dataDir);
   const settings = () => getSettings(db);
   const calendar = () => getCalendar(db);
@@ -47,6 +48,10 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
   const scheduler = new Scheduler({ db, fleet, scenes, audit, getSettings: settings, getCalendar: calendar });
   const energy = new Energy({ db, fleet });
   const supervisor = new Supervisor({ db, fleet, audit, ...supervisorDeps });
+
+  const allAlerts = () => [...fleet.alerts(), ...supervisor.alerts()];
+  const notifier = new Notifier({ getSettings: settings, getAlerts: allAlerts, audit, send: mailSend });
+  const pkg = JSON.parse(fs.readFileSync(path.join(PUB, '..', 'package.json'), 'utf8'));
 
   const actorOf = (ctx) => ({ user: ctx.user?.username, role: ctx.user?.role, ip: ctx.ip });
 
@@ -71,7 +76,7 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
       next: nextEvent(now),
       devices: fleet.list(), zones: fleet.zones(),
       scenes: scenes.list().filter((x) => hasRole(user, x.minRole)).map((x) => ({ id: x.id, name: x.name, kind: x.kind, icon: x.icon, minRole: x.minRole, ...(tech ? { steps: x.steps } : {}) })),
-      running: scenes.status(), alerts: [...fleet.alerts(), ...supervisor.alerts()], supervision: supervisor.summary(), presets: Object.keys(s.volumePresets || {}),
+      running: scenes.status(), alerts: allAlerts(), supervision: supervisor.summary(), presets: Object.keys(s.volumePresets || {}),
       user,
     };
   }
@@ -205,13 +210,61 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
     const x = new crypto.X509Certificate(fs.readFileSync(certPath));
     return { https: true, fingerprint: x.fingerprint256, validTo: x.validTo, subjectAltName: x.subjectAltName };
   });
-  route('GET', '/api/admin/settings', T, () => settings());
+  // le mot de passe de messagerie ne ressort jamais du serveur
+  const maskMail = (st) => ({ ...st, alertMail: { ...st.alertMail, smtp: { ...st.alertMail.smtp, pass: '', hasPass: !!st.alertMail.smtp?.pass } } });
+  route('GET', '/api/admin/settings', T, () => maskMail(settings()));
   route('PUT', '/api/admin/settings', T, (c) => {
-    const next = { ...settings() };
+    const cur = settings(), next = { ...cur };
     for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in c.body) next[k] = c.body[k];
+    if (c.body.alertMail) {
+      const m = c.body.alertMail, smtp = { ...cur.alertMail.smtp, ...(m.smtp || {}) };
+      if (!m.smtp?.pass) smtp.pass = m.smtp?.clearPass ? '' : cur.alertMail.smtp?.pass || '';
+      delete smtp.hasPass; delete smtp.clearPass;
+      next.alertMail = { ...cur.alertMail, ...m, smtp, to: [].concat(m.to ?? cur.alertMail.to).map((x) => String(x).trim()).filter(Boolean) };
+    }
     kvSet(db, 'settings', next);
     audit.write({ ...actorOf(c), action: 'réglages modifiés' });
     return { ok: true };
+  });
+  route('POST', '/api/admin/alerts/test', T, async (c) => {
+    const s = settings(), m = s.alertMail;
+    try { await mailSend(m.smtp, { from: m.from, to: m.to, subject: `[Cadence] ${s.siteName} : message d'essai`, text: `Ceci est un message d'essai envoyé par Cadence (${s.siteName}).\nSi vous le recevez, les alertes par e-mail fonctionnent.` }); }
+    catch (e) { audit.write({ ...actorOf(c), action: 'essai d\'alerte', detail: e.message, ok: false }); throw new HttpError(400, e.message); }
+    audit.write({ ...actorOf(c), action: 'essai d\'alerte', detail: [].concat(m.to).join(', ') }); return { ok: true };
+  });
+
+  // ── à propos ──
+  route('GET', '/api/about', 'agent', () => ({
+    name: 'Cadence', version: pkg.version, tagline: 'Régie d\'exposition',
+    author: 'Prestacom Audiovisuel', copyright: `© ${new Date().getFullYear() > 2026 ? '2026-' + new Date().getFullYear() : '2026'} Prestacom Audiovisuel. Tous droits réservés.`,
+    license: 'Logiciel propriétaire conçu et développé par Prestacom Audiovisuel. Toute copie, diffusion, modification ou utilisation sans autorisation écrite de Prestacom Audiovisuel est interdite.',
+    site: settings().siteName, node: process.version, platform: `${process.platform} ${process.arch}`, uptime: Math.round(process.uptime()), devices: fleet.items.size,
+  }));
+
+  // ── calendrier de secours des multiprises NETIO ──
+  const DOWS = [['mon', 'Lundi'], ['tue', 'Mardi'], ['wed', 'Mercredi'], ['thu', 'Jeudi'], ['fri', 'Vendredi'], ['sat', 'Samedi'], ['sun', 'Dimanche']];
+  const hm = (min) => { const m = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  function backupPlan() {
+    const cal = calendar(), s = settings(), marks = kvGet(db, 'netioBackup', {});
+    const weekly = DOWS.map(([k, label], i) => {
+      const w = cal.weekly?.[k];
+      if (!w) return { dow: k, label, closed: true };
+      const on = toMin(w.open) - s.openLeadMin, off = toMin(w.close) + s.closeLagMin;
+      return { dow: k, label, on: hm(on), off: hm(off), onDay: on < 0 ? DOWS[(i + 6) % 7][1] : label, offDay: off >= 1440 ? DOWS[(i + 1) % 7][1] : label };
+    });
+    const strips = [...fleet.items.values()].filter((it) => it.def.type === 'netio').map((it) => ({ id: it.def.id, name: it.def.name, zone: it.def.zone, host: it.def.host, port: it.def.port || 80, outlet: it.def.options.outlet ?? 1, online: it.state.online, power: it.state.power, armed: marks[it.def.id]?.armed ?? null, since: marks[it.def.id]?.ts || 0 }));
+    return { weekly, exceptions: (cal.exceptions || []).length, strips, openLeadMin: s.openLeadMin, closeLagMin: s.closeLagMin };
+  }
+  route('GET', '/api/admin/backup', T, () => backupPlan());
+  route('POST', '/api/admin/backup', T, async (c) => {
+    const armed = !!c.body.armed, marks = kvGet(db, 'netioBackup', {}), results = [];
+    const ids = (c.body.ids?.length ? c.body.ids : backupPlan().strips.map((x) => x.id)).filter((id) => fleet.items.get(id)?.def.type === 'netio');
+    for (const id of ids) {
+      try { await fleet.exec(id, 'command', armed ? 'backupOn' : 'backupOff', actorOf(c)); marks[id] = { armed, ts: Date.now() }; results.push({ id, ok: true }); }
+      catch (e) { results.push({ id, ok: false, error: e.message }); }
+    }
+    kvSet(db, 'netioBackup', marks);
+    return { results };
   });
 
   const devRow = (b, id) => {
@@ -274,7 +327,7 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
   });
   // Configuration complète d'une exposition (appareils, scènes, calendrier, réglages) : à exporter / réimporter
   route('GET', '/api/admin/config', T, () => ({
-    raw: JSON.stringify({ format: 'cadence-config', version: 1, exported: new Date().toISOString(), settings: settings(), calendar: calendar(),
+    raw: JSON.stringify({ format: 'cadence-config', version: 1, exported: new Date().toISOString(), settings: maskMail(settings()), calendar: calendar(),
       devices: db.prepare('SELECT * FROM devices ORDER BY sort,name').all().map((d) => ({ ...d, options: JSON.parse(d.options || '{}') })), scenes: scenes.list() }, null, 2),
     type: 'application/json; charset=utf-8', name: 'cadence-configuration.json' }));
   route('POST', '/api/admin/config', T, (c) => {
@@ -388,5 +441,5 @@ export function createApp({ dataDir, certPath = null, secure = true, supervisorD
     }
   }
 
-  return { db, audit, auth, fleet, scenes, scheduler, energy, supervisor, handler, settings, calendar };
+  return { db, audit, auth, fleet, scenes, scheduler, energy, supervisor, notifier, handler, settings, calendar };
 }

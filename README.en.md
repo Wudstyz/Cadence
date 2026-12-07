@@ -21,6 +21,7 @@ Cadence runs the audiovisual installation of a museum or an exhibition: **projec
 - **Three profiles** on tablet or Mac, over HTTPS, with a **6-digit code** typed on a keypad whose digits move after every key press (like a banking app): the **agent** presses "Open" / "Close", sets the sound level, pauses the videos; the **stage manager** controls each device and the calendar; the **technician** configures everything.
 - **Preset sound levels** (Mute, Low, Normal, Loud, editable, with per-device values if needed), **video pause and resume**.
 - **Workstation applications**: launched at boot in the chosen order, monitored (process, port, web page, heartbeat "ping"), restarted, then the workstation or the single device is restarted if needed (see `docs/SUPERVISION.md`, in French).
+- **E-mail alerts** when a problem lasts, automatically **archived log**, NETIO **backup schedule** screen, **About** screen.
 - **Power consumption** per device (measured by metering NETIO strips, otherwise estimated) and a **monthly report as CSV or PDF**, written automatically to `rapports/` at the end of each month (5-minute measurement resolution).
 - **Named audit log** of every action (who, what, when, from which address), **hash-chained**: any later tampering is detected. CSV export.
 - **Equipment that changes between exhibitions**: each device is marked "present" or "absent" in one tap; an absent device is ignored everywhere (scenes, alerts, measurements) but stays declared. The whole configuration (devices, scenes, calendar, settings) can be exported and re-imported, with no license to buy again. It also works with very little equipment, or none.
@@ -44,7 +45,7 @@ HTTPS (generated certificate, renewed automatically, or your own), **named peopl
 ## Try it (no hardware)
 
 ```bash
-npm test                   # 51 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
+npm test                   # 58 tests: calendar, catch-up after outages, protocols, permissions, log, reports, 150-day endurance simulation
 npm run demo               # simulated devices, scenes and a sample calendar (account admin / demo-cadence)
 ```
 

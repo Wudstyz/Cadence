@@ -12,8 +12,8 @@ Légende : ✅ lu dans la documentation du constructeur · 🟡 cohérent avec l
 | Multiprises NETIO | API JSON `/netio.json` | ✅ lu dans la spécification v2.6 |
 | PC Windows / Linux | Wake-on-LAN, SSH / `net rpc` | ✅ standard · ⚠️ commande d'arrêt propre à chaque PC |
 | Lecteurs BrightSign | API locale DWS (HTTPS, digest) + messages UDP | ✅ DWS · ⚠️ messages UDP définis par la présentation |
-| Lecteurs Waves System | RS-232, contacts secs, TCP/IP (selon modèle) | ⚠️ aucune liste de commandes publique trouvée |
-| Amplis | selon le modèle (TCP, UDP, HTTP) | ⚠️ à saisir depuis le manuel |
+| Lecteurs Waves System | trames de 3 octets : TCP 65079 (EVP380, VP320, VP330) ou RS-232 (EventPlayer) | ✅ commandes publiées par Waves System |
+| Amplis | Biamp Tesira, Q-SYS (ECP), Denon / Marantz ; autres : à saisir depuis le manuel | 🟡 syntaxe documentée, à valider sur l'appareil |
 
 ## Vidéoprojecteurs : PJLink classe 1 ✅
 
@@ -60,14 +60,28 @@ Légende : ✅ lu dans la documentation du constructeur · 🟡 cohérent avec l
 - Le DWS **ne propose ni mise hors tension, ni pause / reprise**. Pour la pause / reprise, la présentation du lecteur doit réagir à des messages UDP ou TCP : les chaînes sont celles que vous y avez définies (BrightAuthor:connected) ; saisissez-les dans `commands`. Pour couper un lecteur, l'alimenter par une prise NETIO.
 - Source : documentation développeur BrightSign (Local DWS APIs).
 
-## Lecteurs Waves System ⚠️
+## Lecteurs Waves System ✅
 
-- Les lecteurs de la gamme (MicroPlayer mkIII, Event Player mkII, EVP380…) se pilotent par RS-232, contacts secs et, selon le modèle, par réseau (interface web, commandes TCP/IP sur l'EVP380). **Aucune liste de commandes publique n'a été trouvée** : elle se trouve dans le manuel du modèle exact (section « protocole RS-232 / TCP-IP »).
-- Cadence les pilote avec le type « Équipement réseau à commandes libres » : on y saisit les chaînes du manuel. À compléter dès que le modèle et son manuel sont connus.
+- **EVP380, VP320, VP330 (vidéo)** : serveur TCP sur le port **65079** (44830 est réservé à la synchronisation entre lecteurs). Trame de 3 octets : `80h + n° du lecteur` (81 = lecteur 1, 80 = tous), commande, paramètre. Le lecteur **ne répond pas sur TCP** (réception seule ; les réponses n'existent que sur RS-232).
+  - Dossier 0-999 : `81 b1 rr` (b = banque de 128, rr = reste) — ex. `81 41 7C` = dossier 636.
+  - Transport `81 02 pp` : 01 lecture, 02 stop, 03 / 04 fichier suivant / précédent, 06 / 07 dossier suivant / précédent, **0C veille, 0D réveil, 0E pause, 0F reprise**, 13 / 14 écran HDMI-CEC éteint / allumé, 16 / 17 projecteur PJLink allumé / éteint.
+  - EVP380 seulement : **11 muet, 12 rétablir le son** (10 = bascule). Pas de muet sur VP320 / VP330.
+  - Volume `81 03 vv`, vv de 00 à 64h (0 à 100).
+  - Sources : assistance Waves System, « Advanced RS-232 and TCP/IP control for VP320/VP330 players » et « EVP380 player control commands » ; manuels EVP380 et VP330 (port 65079).
+- **EventPlayer mkII / MicroPlayer (audio)** : même principe sur RS-232 (19200 bauds), via un convertisseur série ↔ Ethernet ; volume de 0 à 64 ; ni pause, ni muet, ni veille (manuel ID-AL, chapitre 9).
 
-## Amplis ⚠️
+## Amplis 🟡
 
-Selon le modèle : TCP, UDP ou HTTP. Même type « commandes libres », chaînes tirées du manuel ; le volume peut être mis à l'échelle (`volumeMap`).
+- **Biamp Tesira** (TTP, TCP 23) : `Instance set level voie dB`, `Instance set mute voie true|false`.
+- **Q-SYS** (ECP, TCP 1702, ligne terminée par LF) : `csv "NomDuContrôle" valeur` sur des *Named Controls* créés dans Q-SYS Designer. Source : aide Q-SYS, « ECP Commands ».
+- **Denon / Marantz** (TCP 23, CR) : `PWON`, `PWSTANDBY`, `MVnn`, `MUON`, `MUOFF`, `SIxxx`. L'échelle de volume dépend du modèle (00-98 ou 00-60). Source : protocoles Denon AVR.
+- Non intégrés faute de syntaxe vérifiée : Audac (trame `#|X001|web|…`, port 5001 ou 8711 selon le modèle), Yamaha, Extron, Ecler, Crown, Powersoft. À saisir avec le modèle vierge et le manuel.
+
+## Alertes, journal, secours
+
+- **Alertes par e-mail** : SMTP sans dépendance (port 25 sans chiffrement, 587 STARTTLS, 465 TLS, identifiants facultatifs). Sans internet, il faut un serveur de messagerie sur le réseau du musée.
+- **Journal** : les mois plus vieux que le délai choisi (12 par défaut) sont archivés dans `journal/journal-AAAA-MM.csv` avec leur maillon ; la chaîne reste vérifiable grâce à une ancre.
+- **Secours NETIO** : la spécification JSON v2.6 ne permet que d'**armer (Action 21) ou désarmer (Action 20)** le planning d'une prise, pas d'en envoyer les horaires. L'écran Réglages → Secours affiche donc les horaires à saisir dans la page web de la multiprise et arme / désarme toutes les prises.
 
 ## Liste de contrôle sur place (par appareil)
 

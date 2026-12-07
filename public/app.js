@@ -100,7 +100,7 @@ async function renderSetup(k1, msg = '') {
 }
 
 // ───────────── structure ─────────────
-const TABS = [['home', 'Accueil', 'agent'], ['devices', 'Appareils', 'regisseur'], ['calendar', 'Calendrier', 'agent'], ['energy', 'Consommation', 'regisseur'], ['journal', 'Journal', 'technicien'], ['admin', 'Réglages', 'technicien']];
+const TABS = [['home', 'Accueil', 'agent'], ['devices', 'Appareils', 'regisseur'], ['calendar', 'Calendrier', 'agent'], ['energy', 'Consommation', 'regisseur'], ['journal', 'Journal', 'technicien'], ['admin', 'Réglages', 'technicien'], ['about', 'À propos', 'agent']];
 
 function renderShell() {
   if (!S) return;
@@ -118,7 +118,7 @@ function renderShell() {
 function tickClock() { const c = document.getElementById('clock'); if (c) c.textContent = new Date().toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 function renderView() {
   const main = document.getElementById('main'); if (!main) return;
-  const fn = { home: viewHome, devices: viewDevices, calendar: viewCalendar, energy: viewEnergy, journal: viewJournal, admin: viewAdmin }[view];
+  const fn = { home: viewHome, devices: viewDevices, calendar: viewCalendar, energy: viewEnergy, journal: viewJournal, admin: viewAdmin, about: viewAbout }[view];
   main.replaceChildren(...[].concat(fn()));
 }
 
@@ -204,7 +204,7 @@ function supCommands(d) {
     out.push(h('button', { class: 'btn sm', title: 'Relancer', onclick: () => confirm(`Relancer « ${a.name} » ?`) && call(`/api/devices/${d.id}/apps/${a.id}/restart`, `${a.name} relancée`) }, '↻'));
     if (a.canStop) out.push(h('button', { class: 'btn sm', title: 'Arrêter', onclick: () => confirm(`Arrêter « ${a.name} » ?`) && call(`/api/devices/${d.id}/apps/${a.id}/stop`, `${a.name} arrêtée`) }, '■'));
   }
-  if (sp.restartable) out.push(h('button', { class: 'btn sm danger', title: 'Redémarre uniquement cet appareil (commande, extinction puis rallumage, ou coupure de sa prise)', onclick: () => confirm(`Relancer « ${d.name} » ? Il sera indisponible quelques minutes.`) && call(`/api/devices/${d.id}/restart`, `${d.name} relancé`) }, '⟲ Relancer l\'appareil'));
+  if (sp.restartable) out.push(h('button', { class: 'btn sm', title: 'Redémarre uniquement cet appareil (commande, extinction puis rallumage, ou coupure de sa prise)', onclick: () => confirm(`Relancer « ${d.name} » ? Il sera indisponible quelques minutes.`) && call(`/api/devices/${d.id}/restart`, `${d.name} relancé`) }, '⟲ Relancer l\'appareil'));
   return out;
 }
 
@@ -296,12 +296,68 @@ function viewJournal() {
     h('button', { class: 'btn sm', onclick: async () => { const r = await api('GET', '/api/audit/verify'); toast(r.ok ? `Journal intact (${r.count} lignes)` : `Journal ALTÉRÉ à la ligne ${r.brokenAt}`, !r.ok); } }, 'Vérifier l\'intégrité')), h('div', { style: 'margin:12px 0' }, q), out);
 }
 
+// ───────────── à propos ─────────────
+function viewAbout() {
+  const box = h('div', { class: 'card', style: 'text-align:center' }, h('div', { class: 'dim' }, 'Chargement…'));
+  api('GET', '/api/about').then((a) => {
+    const up = a.uptime >= 86400 ? `${Math.floor(a.uptime / 86400)} j ${Math.floor((a.uptime % 86400) / 3600)} h` : `${Math.floor(a.uptime / 3600)} h ${Math.floor((a.uptime % 3600) / 60)} min`;
+    box.replaceChildren(h('img', { src: '/icon.png', alt: '', style: 'width:96px;border-radius:22px' }), h('h1', { style: 'margin:10px 0 0' }, a.name), h('div', { class: 'dim' }, `${a.tagline} · version ${a.version}`),
+      h('div', { style: 'margin:22px 0 6px;font-size:19px' }, 'Conçu et développé par ', h('strong', {}, a.author)),
+      h('div', {}, a.copyright), h('div', { class: 'dim', style: 'max-width:560px;margin:12px auto 0' }, a.license),
+      h('div', { class: 'dim small', style: 'margin-top:22px' }, `${a.site} · ${a.devices} appareil${a.devices > 1 ? 's' : ''} · en marche depuis ${up}`, can('technicien') ? ` · ${a.platform} · Node ${a.node}` : ''));
+  }).catch((e) => box.replaceChildren(h('div', { class: 'err' }, e.message)));
+  return box;
+}
+
+// ───────────── secours des multiprises (technicien) ─────────────
+async function adminBackup(body) {
+  const b = await api('GET', '/api/admin/backup');
+  const set = async (armed, ids) => {
+    try { const r = await api('POST', '/api/admin/backup', { armed, ids }); const ko = r.results.filter((x) => !x.ok); toast(ko.length ? `${ko.length} prise(s) en échec : ${ko[0].error}` : (armed ? 'Calendrier de secours armé' : 'Calendrier de secours désarmé'), !!ko.length); }
+    catch (e) { toast(e.message, true); }
+    adminTab = 'backup'; renderView();
+  };
+  const state = (x) => x.armed === null ? h('span', { class: 'dim' }, 'jamais commandé d\'ici') : h('span', {}, h('span', { class: 'dot ' + (x.armed ? 'on' : 'off') }), x.armed ? 'armé' : 'désarmé', h('span', { class: 'dim small' }, ` · le ${new Date(x.since).toLocaleDateString('fr-FR')}`));
+  body.replaceChildren(
+    h('div', { class: 'card' }, h('h2', {}, 'Calendrier de secours des multiprises'),
+      h('div', { class: 'dim' }, 'Si le poste Cadence tombe en panne, chaque multiprise NETIO peut allumer et éteindre ses prises toute seule, grâce à son planning interne. Les horaires se saisissent une fois dans la page web de la multiprise (NETIO ne permet pas de les envoyer à distance) ; d\'ici, vous armez ou désarmez ce planning.'),
+      b.strips.length ? [h('div', { class: 'row', style: 'margin:14px 0' }, h('button', { class: 'btn primary', onclick: () => set(true) }, 'Armer toutes les prises'), h('button', { class: 'btn', onclick: () => confirm('Désarmer le calendrier de secours de toutes les prises ?') && set(false) }, 'Tout désarmer')),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Prise'), h('th', {}, 'Secours'), h('th', {}, ''))), h('tbody', {}, b.strips.map((x) => h('tr', {},
+          h('td', {}, h('strong', {}, x.name), h('div', { class: 'dim small' }, `${x.host} · prise ${x.outlet}${x.online === false ? ' · injoignable' : ''}`)), h('td', {}, state(x)),
+          h('td', {}, h('button', { class: 'btn sm', onclick: () => set(true, [x.id]) }, 'Armer'), ' ', h('button', { class: 'btn sm', onclick: () => set(false, [x.id]) }, 'Désarmer'), ' ', h('a', { class: 'btn sm', href: `http://${x.host}${x.port && x.port !== 80 ? ':' + x.port : ''}/`, target: '_blank', rel: 'noopener' }, 'Ouvrir sa page web'))))))]
+        : h('div', { class: 'alert attention', style: 'margin-top:12px' }, 'Aucune multiprise NETIO présente. Ajoutez-en dans Réglages → Appareils.')),
+    h('div', { class: 'card' }, h('h2', {}, 'Horaires à saisir dans chaque multiprise'),
+      h('div', { class: 'dim small', style: 'margin-bottom:8px' }, `Calculés d'après la semaine type du musée : allumage ${b.openLeadMin} min avant l'ouverture, extinction ${b.closeLagMin} min après la fermeture. Dans la page web NETIO : Schedules → créer un planning hebdomadaire avec ces heures, puis l'affecter à chaque prise (Outputs → Schedule).`),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Jour'), h('th', {}, 'Allumer à'), h('th', {}, 'Éteindre à'))), h('tbody', {}, b.weekly.map((d) => h('tr', {}, h('td', {}, d.label),
+        d.closed ? h('td', { colspan: 2, class: 'dim' }, 'Fermé : rien à programmer') : [h('td', {}, h('strong', {}, d.on), d.onDay !== d.label ? h('span', { class: 'dim small' }, ` (${d.onDay})`) : null), h('td', {}, h('strong', {}, d.off), d.offDay !== d.label ? h('span', { class: 'dim small' }, ` (${d.offDay}, après minuit)`) : null)])))),
+      h('div', { class: 'dim small', style: 'margin-top:10px' }, `Le planning de secours suit seulement la semaine type${b.exceptions ? ` : vos ${b.exceptions} exception(s) datée(s) (fermetures, nocturnes) n'y figurent pas` : ''}. Tant que Cadence fonctionne, c'est lui qui a le dernier mot (un jour de fermeture exceptionnelle, il éteint ce que la multiprise aurait allumé). Pensez à remettre ces horaires à jour si la semaine type change, et à régler l'heure de la multiprise (pas d'internet : serveur de temps local).`)));
+}
+
+// ───────────── alertes par e-mail (technicien) ─────────────
+async function adminAlerts(body) {
+  const s = await api('GET', '/api/admin/settings'), m = s.alertMail, sm = m.smtp || {};
+  const f = { enabled: h('input', { type: 'checkbox', checked: !!m.enabled }), to: h('input', { type: 'text', value: (m.to || []).join(', '), placeholder: 'regie@musee.fr, technique@musee.fr' }), from: h('input', { type: 'text', value: m.from || '', placeholder: 'cadence@musee.fr' }),
+    host: h('input', { type: 'text', value: sm.host || '', placeholder: 'ex. 192.168.1.10 ou smtp.musee.fr' }), port: h('input', { type: 'number', value: sm.port || 25 }),
+    secure: h('select', {}, [['none', 'Aucun chiffrement (relais local, port 25)'], ['starttls', 'STARTTLS (port 587)'], ['tls', 'TLS (port 465)']].map(([v, l]) => h('option', { value: v, selected: v === (sm.secure || 'none') }, l))),
+    user: h('input', { type: 'text', value: sm.user || '', autocomplete: 'off' }), pass: h('input', { type: 'password', placeholder: sm.hasPass ? '•••••• (inchangé)' : '', autocomplete: 'new-password' }),
+    delayMin: h('input', { type: 'number', min: 0, value: m.delayMin ?? 5 }), repeatHours: h('input', { type: 'number', min: 0, value: m.repeatHours ?? 24 }) };
+  const save = () => api('PUT', '/api/admin/settings', { alertMail: { enabled: f.enabled.checked, to: f.to.value.split(/[,;\s]+/).filter(Boolean), from: f.from.value.trim(), delayMin: +f.delayMin.value, repeatHours: +f.repeatHours.value,
+    smtp: { host: f.host.value.trim(), port: +f.port.value, secure: f.secure.value, user: f.user.value, pass: f.pass.value } } });
+  body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Alertes par e-mail'),
+    h('div', { class: 'dim', style: 'margin-bottom:10px' }, 'Quand un appareil ne répond plus, ne suit pas un ordre ou qu\'une application ne repart pas, Cadence prévient par e-mail, puis signale le retour à la normale. Il faut un serveur de messagerie joignable depuis ce poste : sans internet, celui du réseau du musée.'),
+    h('label', { class: 'row', style: 'margin:8px 0 14px' }, f.enabled, 'Envoyer les alertes par e-mail'),
+    h('div', { class: 'form' }, h('label', { class: 'f' }, h('span', {}, 'Destinataires'), f.to), h('label', { class: 'f' }, h('span', {}, 'Expéditeur'), f.from), h('label', { class: 'f' }, h('span', {}, 'Serveur de messagerie (SMTP)'), f.host), h('label', { class: 'f' }, h('span', {}, 'Port'), f.port), h('label', { class: 'f' }, h('span', {}, 'Sécurité'), f.secure),
+      h('label', { class: 'f' }, h('span', {}, 'Identifiant (si demandé)'), f.user), h('label', { class: 'f' }, h('span', {}, 'Mot de passe (si demandé)'), f.pass), h('label', { class: 'f' }, h('span', {}, 'Prévenir si le problème dure plus de (min)'), f.delayMin), h('label', { class: 'f' }, h('span', {}, 'Rappel tant qu\'il dure, toutes les (h, 0 = jamais)'), f.repeatHours)),
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: async () => { try { await save(); toast('Alertes enregistrées'); adminTab = 'alerts'; renderView(); } catch (e) { toast(e.message, true); } } }, 'Enregistrer'),
+      h('button', { class: 'btn', onclick: async () => { try { await save(); await api('POST', '/api/admin/alerts/test'); toast('Message d\'essai envoyé'); } catch (e) { toast(`Échec : ${e.message}`, true); } } }, 'Enregistrer et envoyer un essai'))));
+}
+
 // ───────────── réglages (technicien) ─────────────
 function viewAdmin() {
-  const tabs = [['devices', 'Appareils'], ['scenes', 'Scènes'], ['users', 'Comptes'], ['settings', 'Général']];
+  const tabs = [['devices', 'Appareils'], ['scenes', 'Scènes'], ['users', 'Comptes'], ['backup', 'Secours'], ['alerts', 'Alertes'], ['settings', 'Général']];
   const body = h('div', {});
   const draw = () => {
-    ({ devices: adminDevices, scenes: adminScenes, users: adminUsers, settings: adminSettings })[adminTab](body);
+    ({ devices: adminDevices, scenes: adminScenes, users: adminUsers, backup: adminBackup, alerts: adminAlerts, settings: adminSettings })[adminTab](body);
   };
   draw();
   return [h('div', { class: 'row', style: 'margin-bottom:14px' }, tabs.map(([k, l]) => h('button', { class: 'btn sm' + (k === adminTab ? ' primary' : ''), onclick: () => { adminTab = k; renderView(); } }, l))), body];
@@ -388,16 +444,16 @@ async function adminUsers(body) {
 async function adminSettings(body) {
   const s = await api('GET', '/api/admin/settings');
   const f = { siteName: h('input', { type: 'text', value: s.siteName }), openLeadMin: h('input', { type: 'number', value: s.openLeadMin }), closeLagMin: h('input', { type: 'number', value: s.closeLagMin }), openScene: h('input', { type: 'text', value: s.openScene }), closeScene: h('input', { type: 'text', value: s.closeScene }),
-    safetyCloseTime: h('input', { type: 'time', value: s.safetyCloseTime || '' }), autoEnabled: h('input', { type: 'checkbox', checked: s.autoEnabled }), sessionHours: h('input', { type: 'number', value: s.sessionHours }),
+    safetyCloseTime: h('input', { type: 'time', value: s.safetyCloseTime || '' }), autoEnabled: h('input', { type: 'checkbox', checked: s.autoEnabled }), sessionHours: h('input', { type: 'number', value: s.sessionHours }), journalKeepMonths: h('input', { type: 'number', min: 0, value: s.journalKeepMonths }),
     volumePresets: h('input', { type: 'text', value: JSON.stringify(s.volumePresets) }), allowedCidrs: h('input', { type: 'text', value: (s.allowedCidrs || []).join(', '), placeholder: 'ex. 10.8.0.0/24, 192.168.1.0/24 (vide = tout le réseau)' }) };
   const save = () => act(() => api('PUT', '/api/admin/settings', {
     siteName: f.siteName.value, openLeadMin: +f.openLeadMin.value, closeLagMin: +f.closeLagMin.value, openScene: f.openScene.value, closeScene: f.closeScene.value, safetyCloseTime: f.safetyCloseTime.value || null,
-    autoEnabled: f.autoEnabled.checked, sessionHours: +f.sessionHours.value, volumePresets: JSON.parse(f.volumePresets.value || '{}'), allowedCidrs: f.allowedCidrs.value.split(',').map((x) => x.trim()).filter(Boolean),
+    autoEnabled: f.autoEnabled.checked, sessionHours: +f.sessionHours.value, journalKeepMonths: +f.journalKeepMonths.value, volumePresets: JSON.parse(f.volumePresets.value || '{}'), allowedCidrs: f.allowedCidrs.value.split(',').map((x) => x.trim()).filter(Boolean),
   }), 'Réglages enregistrés');
   body.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Réglages généraux'), h('div', { class: 'form' },
     h('label', { class: 'f' }, h('span', {}, 'Nom de l\'exposition'), f.siteName), h('label', { class: 'f' }, h('span', {}, 'Allumer N min avant l\'ouverture'), f.openLeadMin), h('label', { class: 'f' }, h('span', {}, 'Éteindre N min après la fermeture'), f.closeLagMin),
     h('label', { class: 'f' }, h('span', {}, 'Scène d\'ouverture (identifiant)'), f.openScene), h('label', { class: 'f' }, h('span', {}, 'Scène de fermeture (identifiant)'), f.closeScene), h('label', { class: 'f' }, h('span', {}, 'Filet de sécurité (tout éteindre si oublié, à)'), f.safetyCloseTime),
-    h('label', { class: 'f' }, h('span', {}, 'Durée d\'une session (heures)'), f.sessionHours), h('label', { class: 'f' }, h('span', {}, 'Niveaux sonores (JSON, 0–100)'), f.volumePresets), h('label', { class: 'f' }, h('span', {}, 'Adresses autorisées (VPN, tablettes)'), f.allowedCidrs)),
+    h('label', { class: 'f' }, h('span', {}, 'Durée d\'une session (heures)'), f.sessionHours), h('label', { class: 'f' }, h('span', {}, 'Garder le journal en ligne (mois, 0 = toujours)'), f.journalKeepMonths), h('label', { class: 'f' }, h('span', {}, 'Niveaux sonores (JSON, 0–100)'), f.volumePresets), h('label', { class: 'f' }, h('span', {}, 'Adresses autorisées (VPN, tablettes)'), f.allowedCidrs)),
     h('label', { class: 'row', style: 'margin:8px 0 14px' }, f.autoEnabled, 'Planning automatique actif'), h('button', { class: 'btn primary', onclick: () => save().catch((e) => toast(e.message, true)) }, 'Enregistrer')),
     certCard(),
     h('div', { class: 'card' }, h('h2', {}, 'Configuration d\'exposition'), h('div', { class: 'dim small', style: 'margin-bottom:10px' }, 'Exportez appareils, scènes, calendrier et réglages pour les retrouver à la prochaine exposition ; les comptes et le journal ne sont pas inclus.'),

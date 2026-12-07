@@ -57,6 +57,8 @@ export const DEFAULT_SETTINGS = {
   offlineAlertAfter: 3,
   allowedCidrs: [],         // ex. ["10.8.0.0/24", "192.168.1.0/24"] ; vide = pas de filtrage
   sessionHours: 12,
+  journalKeepMonths: 12,    // au-delà, le journal est archivé en CSV (dossier journal/) ; 0 = jamais
+  alertMail: { enabled: false, smtp: { host: '', port: 25, secure: 'none', user: '', pass: '' }, from: '', to: [], delayMin: 5, repeatHours: 24 },
 };
 export const DEFAULT_CALENDAR = {
   weekly: {

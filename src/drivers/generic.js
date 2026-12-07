@@ -21,6 +21,7 @@ export class Generic {
     const toks = { ...(this.o.vars || {}), value: value ?? '', host: this.def.host };
     if (Number.isFinite(n)) {
       toks.hex = Math.round(n).toString(16).padStart(2, '0');
+      toks.value2 = String(Math.round(n)).padStart(2, '0');
       toks.bank = ((Math.floor(n / 128) << 4) | 1).toString(16).padStart(2, '0');
       toks.rest = (Math.round(n) % 128).toString(16).padStart(2, '0');
     }
