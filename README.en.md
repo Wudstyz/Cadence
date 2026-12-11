@@ -71,11 +71,11 @@ Then open <https://localhost:8443> (self-signed certificate).
 ## Mac app
 
 ```bash
-./build_app.sh             # builds build/Cadence.app (icon, embedded server)
-./make_dmg.sh              # creates build/Cadence.dmg
+./build_app.sh             # builds build/Cadence.app (icon, embedded server and Node.js)
+./make_dmg.sh              # creates build/Cadence.dmg, to hand as is to a tester
 ```
 
-The app shows the interface in a window and connects either to **a server on this Mac** (it starts it itself; Node 22 required) or to **another server** (the same one as the tablets, over the network or VPN). The self-signed certificate is accepted **once, by fingerprint**, then remembered; a changed fingerprint is flagged. Plain HTTP is only allowed to this Mac.
+The app shows the interface in a window and connects either to **a server on this Mac** (it starts it itself with its embedded Node.js: **nothing to install**, Apple-silicon Mac, macOS 13+) or to **another server** (the same one as the tablets, over the network or VPN). The self-signed certificate is accepted **once, by fingerprint**, then remembered; a changed fingerprint is flagged. Plain HTTP is only allowed to this Mac.
 
 ## Install on the control-room machine (24/7)
 

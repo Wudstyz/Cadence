@@ -71,11 +71,11 @@ Puis ouvrir <https://localhost:8443> (certificat auto-signé).
 ## Application Mac
 
 ```bash
-./build_app.sh             # construit build/Cadence.app (icône, serveur embarqué)
-./make_dmg.sh              # crée build/Cadence.dmg
+./build_app.sh             # construit build/Cadence.app (icône, serveur et Node.js embarqués)
+./make_dmg.sh              # crée build/Cadence.dmg, à donner tel quel à un testeur
 ```
 
-L'application affiche l'interface dans une fenêtre et se connecte soit à **un serveur sur ce Mac** (elle le lance elle-même ; Node 22 requis), soit à **un autre serveur** (le même que les tablettes, par le réseau ou le VPN). Le certificat auto-signé est validé **une fois par empreinte**, puis mémorisé ; un changement d'empreinte est signalé. Le clair (HTTP) n'est admis que vers ce Mac.
+L'application affiche l'interface dans une fenêtre et se connecte soit à **un serveur sur ce Mac** (elle le lance elle-même, avec son Node.js embarqué : **rien à installer**, Mac à puce Apple, macOS 13 ou plus), soit à **un autre serveur** (le même que les tablettes, par le réseau ou le VPN). Le certificat auto-signé est validé **une fois par empreinte**, puis mémorisé ; un changement d'empreinte est signalé. Le clair (HTTP) n'est admis que vers ce Mac.
 
 ## Installer sur la machine de la régie (24 h/24)
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Lance le serveur Cadence (Node 22) fourni dans l'app, pour travailler sur ce Mac sans rien installer d'autre que Node.
+/// Lance le serveur Cadence (Node 22) fourni dans l'app, pour travailler sur ce Mac, sans rien installer (Node.js est fourni dans l'app).
 final class LocalServer {
     static var dataDir: URL {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cadence")
@@ -13,6 +13,8 @@ final class LocalServer {
     struct Failure: LocalizedError { let errorDescription: String? }
 
     static func findNode() -> URL? {
+        // Node.js fourni dans l'application : rien à installer
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("node/node"), FileManager.default.isExecutableFile(atPath: bundled.path) { return bundled }
         var candidates = ["/opt/homebrew/opt/node@22/bin/node", "/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node"]
         if let home = ProcessInfo.processInfo.environment["HOME"] {
             let nvm = URL(fileURLWithPath: home).appendingPathComponent(".nvm/versions/node")
@@ -31,7 +33,7 @@ final class LocalServer {
     func start(port: Int, shareOnNetwork: Bool) throws {
         if let p = process, p.isRunning, self.port == port { return }
         stop()
-        guard let node = Self.findNode() else { throw Failure(errorDescription: "Node.js 22 introuvable. Installez-le (brew install node@22) ou utilisez un serveur distant.") }
+        guard let node = Self.findNode() else { throw Failure(errorDescription: "Node.js 22 introuvable. Utilisez un serveur distant, ou installez Node.js 22 (nodejs.org).") }
         guard let dir = Self.serverDir, FileManager.default.fileExists(atPath: dir.appendingPathComponent("src/index.js").path) else {
             throw Failure(errorDescription: "Le serveur Cadence n'est pas dans l'application.")
         }

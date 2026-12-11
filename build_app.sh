@@ -1,7 +1,8 @@
 #!/bin/bash
 # Construit build/Cadence.app : l'application Mac (fenêtre + serveur Cadence embarqué).
 #   - signature « ad hoc » (pas de compte développeur payant, pas de notarisation) ;
-#   - le mode « serveur sur ce Mac » demande Node.js 22 ; le mode « serveur distant » n'a besoin de rien.
+#   - Node.js 22 est embarqué (copie arm64 d'un Node autonome) : le mode « serveur sur ce Mac » marche sans rien installer.
+#     Node utilisé : $NODE_BIN, sinon /usr/local/bin/node (binaire officiel nodejs.org). Un Node Homebrew ne convient pas.
 # Usage : ./build_app.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,9 +12,13 @@ VERSION="${VERSION:-0.1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="io.github.wudstyz.cadence"
 OUT="build"
+NODE_BIN="${NODE_BIN:-/usr/local/bin/node}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 APP="$WORK/$APP_NAME.app"
+
+[ -x "$NODE_BIN" ] || { echo "✗ Node introuvable : $NODE_BIN (indiquez NODE_BIN=… vers un Node 22 officiel)"; exit 1; }
+if otool -L "$NODE_BIN" | grep -qE "@rpath/libnode|/opt/homebrew|/usr/local/(opt|Cellar)"; then echo "✗ $NODE_BIN n'est pas autonome (Homebrew) : utilisez le binaire officiel de nodejs.org"; exit 1; fi
 
 echo "▶ 1/4  Compilation (release, arm64)…"
 (cd mac && swift build -c release --arch arm64)
@@ -25,6 +30,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/server"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp assets/Cadence.icns "$APP/Contents/Resources/Cadence.icns"
 cp -R src public package.json LICENSE "$APP/Contents/Resources/server/"
+mkdir -p "$APP/Contents/Resources/node"
+if lipo -archs "$NODE_BIN" | grep -q arm64 && [ "$(lipo -archs "$NODE_BIN" | wc -w)" -gt 1 ]; then lipo -thin arm64 "$NODE_BIN" -output "$APP/Contents/Resources/node/node"; else cp "$NODE_BIN" "$APP/Contents/Resources/node/node"; fi
+chmod 755 "$APP/Contents/Resources/node/node"
+echo "   Node embarqué : $("$APP/Contents/Resources/node/node" -v)"
+printf 'Node.js (https://nodejs.org) est embarqué tel quel, sous licence MIT.\nCopyright Node.js contributors.\n' > "$APP/Contents/Resources/node/LISEZMOI.txt"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -54,6 +64,7 @@ PLIST
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
 echo "▶ 3/4  Signature ad hoc…"
+codesign --force --sign - "$APP/Contents/Resources/node/node" >/dev/null
 codesign --force --deep --sign - "$APP" >/dev/null
 
 echo "▶ 4/4  Copie dans $OUT/…"
