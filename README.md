@@ -6,7 +6,7 @@
 
 **La régie d'une exposition qui tourne toute seule : elle allume le matin, éteint le soir, et se commande d'une tablette ou d'un Mac.**
 
-![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-green) ![Tests](https://img.shields.io/badge/tests-58%20OK-green) ![Licence privée](https://img.shields.io/badge/licence-priv%C3%A9e-red)
+![Node](https://img.shields.io/badge/Node-22-lightgrey) ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-green) ![Tests](https://img.shields.io/badge/tests-60%20OK-green) ![Licence privée](https://img.shields.io/badge/licence-priv%C3%A9e-red)
 
 [English version](README.en.md)
 
@@ -62,7 +62,7 @@ HTTPS (certificat généré, renouvelé automatiquement ou fourni par vous), **c
 ## Essayer (sans matériel)
 
 ```bash
-npm test                   # 58 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
+npm test                   # 60 tests : calendrier, rattrapage après coupure, protocoles, droits, journal, rapports, simulation d'endurance sur 150 jours
 npm run demo               # appareils simulés, scènes et calendrier d'exemple (code administrateur de démonstration : 246813)
 ```
 
@@ -76,6 +76,14 @@ Puis ouvrir <https://localhost:8443> (certificat auto-signé).
 ```
 
 L'application affiche l'interface dans une fenêtre et se connecte soit à **un serveur sur ce Mac** (elle le lance elle-même, avec son Node.js embarqué : **rien à installer**, Mac à puce Apple, macOS 13 ou plus), soit à **un autre serveur** (le même que les tablettes, par le réseau ou le VPN). Le certificat auto-signé est validé **une fois par empreinte**, puis mémorisé ; un changement d'empreinte est signalé. Le clair (HTTP) n'est admis que vers ce Mac.
+
+## Application Windows
+
+```bash
+NODE_WIN_ZIP=/chemin/node-v22.x.y-win-x64.zip ./build_windows.sh   # produit build/windows/Cadence-Setup-0.1.0.exe (+ un zip)
+```
+
+Un **installateur** classique (`Cadence-Setup-0.1.0.exe`, sans droits administrateur) : Node.js 22 est inclus, **rien d'autre à installer** (Windows 10 ou 11, 64 bits). Cadence s'ouvre dans sa propre fenêtre (Edge ou Chrome, déjà présents) ; fermer la fenêtre arrête le serveur. L'installateur n'est pas signé : Windows affiche « Informations complémentaires » puis « Exécuter quand même » une fois. Construction depuis un Mac : `brew install makensis` et le zip Node « win-x64 » officiel. Le certificat HTTPS est fabriqué par Cadence elle-même (pas besoin d'openssl).
 
 ## Installer sur la machine de la régie (24 h/24)
 

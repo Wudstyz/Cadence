@@ -1,0 +1,31 @@
+﻿CADENCE — régie d'exposition (Prestacom Audiovisuel)
+=====================================================
+
+Tout est dans ce dossier : il n'y a RIEN d'autre à installer (Node.js est fourni).
+
+INSTALLER
+  1. Clic droit sur le fichier zip > « Extraire tout… » (ne lancez pas l'installation depuis l'intérieur du zip).
+  2. Ouvrez le dossier extrait et double-cliquez sur « Installer Cadence.cmd ».
+  3. Si Windows affiche « Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires »,
+     puis « Exécuter quand même » (le programme n'est pas signé).
+  4. Un raccourci « Cadence » apparaît sur le Bureau.
+
+PREMIER LANCEMENT
+  Choisissez votre code à 6 chiffres : vous devenez l'administrateur. Les autres codes se créent dans
+  Réglages > Comptes. L'onglet « Aide » explique chaque écran.
+
+  Cadence s'ouvre dans sa propre fenêtre (Microsoft Edge ou Google Chrome). Fermer la fenêtre arrête Cadence.
+
+ESSAYER SANS MATÉRIEL
+  Réglages > Appareils > « Ajouter un appareil » > tuile « Autre appareil », ou demandez les données de
+  démonstration à Prestacom.
+
+OÙ SONT LES DONNÉES
+  %LOCALAPPDATA%\Cadence\data   (journal du serveur : cadence.log)
+
+DÉSINSTALLER
+  Menu Démarrer > Cadence > « Désinstaller Cadence ».
+
+Windows 10 ou 11, 64 bits. Pour l'accès depuis des tablettes, voir le guide complet (docs/).
+Logiciel propriétaire de Prestacom Audiovisuel. Tous droits réservés.
+Node.js (https://nodejs.org) est fourni tel quel, sous licence MIT.
